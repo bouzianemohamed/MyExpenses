@@ -22,10 +22,14 @@ jobs:
       - name: Create Capacitor project
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init Masrofati com.masrofati.app --web-dir=www
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem @capacitor/app
+          npx cap init MyExpenses com.masrofati.app --web-dir=www
           npx cap add android
           npx cap sync android
+      - name: Allow writing to Documents
+        run: |
+          sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' android/app/src/main/AndroidManifest.xml
       - name: Build APK
         run: |
           cd android
