@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>مصروفاتي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f5f4;color:#12332f;padding-bottom:76px}
+header{background:#0f766e;color:#fff;padding:14px 16px;font-size:19px;font-weight:700;position:sticky;top:0;z-index:5}
+.page{display:none;padding:14px}.page.on{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label{display:block;font-size:13px;color:#4b6b66;margin:10px 0 4px}
+input,select{width:100%;padding:12px;font-size:16px;border:1px solid #c7d8d5;border-radius:10px;background:#fff;color:#12332f}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:12px;border:1px solid #c7d8d5;border-radius:10px;background:#fff;font-size:15px;color:#12332f}
+.seg button.on{background:#0f766e;color:#fff;border-color:#0f766e}
+.btn{width:100%;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#0f766e;color:#fff;margin-top:14px}
+.btn.alt{background:#e2eceb;color:#0f4f49}
+.note{font-size:13px;color:#4b6b66;margin-top:6px}
+.hint{background:#e6f4f1;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #d5e2e0;z-index:6}
+nav button{flex:1;padding:14px 4px;border:0;background:#fff;font-size:15px;color:#4b6b66}
+nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e}
+.big{font-size:30px;font-weight:800;direction:ltr;text-align:center}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #edf3f2;font-size:15px}
+.row:last-child{border:0}.num{direction:ltr;font-weight:600}
+.bar{height:7px;background:#dcebe8;border-radius:5px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:#0f766e}
+.neg{color:#b42318}.pos{color:#067647}
+.mrow{display:flex;gap:8px;align-items:center}.mrow button{width:46px;padding:12px 0;border:1px solid #c7d8d5;border-radius:10px;background:#fff;font-size:18px}
+.mrow select{flex:1}
+.item{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #edf3f2;font-size:14px}
+.item small{color:#6b8681;display:block}
+</style>
+</head>
+<body>
+<header id="ttl">مصروفاتي</header>
+
+<div id="p-add" class="page on">
+ <div class="card">
+  <label>التاريخ</label><input type="date" id="fDay">
+  <label>المصدر</label>
+  <div class="seg" id="fSrc"><button data-v="COUNT" class="on">الحساب (COUNT)</button><button data-v="BANK">البنك (BANK)</button></div>
+  <label>العملية</label><select id="fOp"></select>
+  <label>التفصيل</label><select id="fPrec"></select>
+  <div id="selfHint" class="hint" style="display:none"></div>
+  <label>النوع</label>
+  <div class="seg" id="fKind"><button data-v="out" class="on">مصروف</button><button data-v="in">دخل</button></div>
+  <label>المبلغ (دج)</label><input type="number" inputmode="decimal" id="fAmt" placeholder="0">
+  <label>ملاحظة (اختياري)</label><input type="text" id="fObs">
+  <button class="btn" id="saveBtn">حفظ</button>
+  <div class="note" id="saveNote"></div>
+ </div>
+ <div class="card"><b>آخر ما سجّلته</b><div id="recent"></div></div>
+</div>
+
+<div id="p-sum" class="page">
+ <div class="card">
+  <div class="mrow"><button id="mNext">‹</button><select id="mSel"></select><button id="mPrev">›</button></div>
+ </div>
+ <div class="card"><div class="note" style="margin:0 0 4px">مستهلكات الشهر</div><div class="big" id="sTotal">0</div></div>
+ <div class="card" id="sCats"></div>
+ <div class="card">
+  <div class="row"><span>الجيب (Remain) أول الشهر</span><span class="num" id="sPocket">0</span></div>
+  <div class="row"><span>الفرق: الجيب ناقص المستهلكات</span><span class="num" id="sDiff">0</span></div>
+ </div>
+ <div class="card"><div class="row"><span>السلف (Lent) هذا الشهر</span><span class="num" id="sLent">0</span></div></div>
+</div>
+
+<div id="p-set" class="page">
+ <div class="card">
+  <b>رصيد SELF (مدخرات البيت)</b>
+  <div class="big" id="selfBal">0</div>
+  <label>تعديل يدوي للرصيد</label><input type="number" inputmode="decimal" id="selfAdj" placeholder="الرصيد الحقيقي في البيت">
+  <button class="btn alt" id="selfAdjBtn">حفظ التعديل</button>
+ </div>
+ <div class="card">
+  <b>نقل البيانات</b>
+  <button class="btn" id="expBtn">تصدير CSV</button>
+  <button class="btn alt" id="impBtn">استيراد CSV</button>
+  <input type="file" id="impFile" accept=".csv,text/csv" style="display:none">
+  <div class="note" id="dbNote"></div>
+ </div>
+</div>
+
+<nav>
+ <button data-p="p-add" class="on">إدخال</button>
+ <button data-p="p-sum">الملخص</button>
+ <button data-p="p-set">الإعدادات</button>
+</nav>
+
+<!-- PART2_SCRIPT_GOES_HERE -->
+<script>
+const CATS = {
+ "COUNT": {
+  "SUPPLY": ["RESTORATION","COFFEE","Grocery","Fruits","Meat","Drink","Vegetables","Bread","Dairy","Sweet","Nuts","ICECREAM"],
+  "SPENT": ["HOME","Baby","Guest","Facture","Cleaning","wedding","Contribution","Other","Sacrifice","Reception","Lawyer","loyer"],
+  "GIVES": ["Donation","ZAKAT","Sarah","Hadj","Guest","Gift","Baby"],
+  "TRANSPORT": ["Fuel","Public","Taxi","PARKING","Travelling"],
+  "UTILITIES": ["COMMUNICATION","DOCS","Education","Accessories","Other"],
+  "HEALTHCARE": ["Medication","Herbs","DENTIST","CONTROL","Tools"],
+  "EQUIPMENT": ["Commodity","Quincaillerie","Tools","Accessories","Phone","PC","Heating","Appliance","Mending","Kitchen","Sport","Cleaning"],
+  "REHABILITATION": ["Construction","Sanitary","Electricity","RESTORATION","Workforce","Paint","Gas","House","Transport","Ceiling","Quincaillerie"],
+  "VEHICULE": ["Mending","Cleaning","Accessories","DOCS","Insurance","Infraction","CONTROL","AMORTISSEMENT"],
+  "CLOTHING": ["Pants","Socks","SHOES","SHIRT","Tshirt","Underwear","Cleaning","Flip-flop","VEST","Jogging","Tank","Belt"],
+  "MAKEUP": ["BATH","HAIRCUT","Toilet","Tools","Other"],
+  "ENTERTAINING": ["Journey","INTERNET","Sport"],
+  "GIFT": ["Work","Ali","CHERCHAB","Bounouar","Bennacer","HAMDAN","Bechoucha","Maarouf"],
+  "OTHER": ["LOST","Other","Pilgrimage"],
+  "EXPENSE": ["SELF"],
+  "Lent": ["RABAH","Amine","hadj zbr","Aidon","MAHMAH"],
+  "POCKET": ["Expenses","Remain"]
+ },
+ "BANK": {
+  "Withdraw": ["BEA","Expenses","LOUALI"],
+  "Salary": ["PROFITABILITY","oeuvres","Payday Loan","JANUARY","FEBRUARY","MARCH","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"],
+  "POCKET": ["SELF"],
+  "Lent": ["FARSI","Arabi","HABIB","CHERCHAB","MAHMAH","Maarouf","mehdi","Loba","Sofiane","BOUABDELLAH","hadj zbr","HAMDAN"],
+  "Saving": ["CNEP","BADR","DEVISE"],
+  "Investment": ["House","CLIO","207"]
+ }
+};
+const SEED = [];
+const NONEXP = ['POCKET','Lent','Withdraw','Salary','Saving','Investment'];
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+let db, ROWS = [];
+
+function openDB(){return new Promise((res,rej)=>{
+  const q = indexedDB.open('expenses',1);
+  q.onupgradeneeded = e => { e.target.result.createObjectStore('rows',{keyPath:'id',autoIncrement:true}); e.target.result.createObjectStore('meta'); };
+  q.onsuccess = e => res(e.target.result); q.onerror = rej;
+});}
+const tx = (st,mode='readonly') => db.transaction(st,mode).objectStore(st);
+const getAll = () => new Promise(r=>{const q=tx('rows').getAll(); q.onsuccess=()=>r(q.result);});
+const addRow = o => new Promise(r=>{const q=tx('rows','readwrite').add(o); q.onsuccess=()=>r(q.result);});
+const getMeta = k => new Promise(r=>{const q=tx('meta').get(k); q.onsuccess=()=>r(q.result);});
+const setMeta = (k,v) => new Promise(r=>{const q=tx('meta','readwrite').put(v,k); q.onsuccess=()=>r();});
+async function reload(){ ROWS = await getAll(); }
+
+let src='COUNT', kind='out';
+function seg(id, cb){
+  $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    $(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); cb(b.dataset.v);
+  });
+}
+function fillOps(){
+  $('fOp').innerHTML = Object.keys(CATS[src]||{}).map(o=>`<option>${o}</option>`).join('');
+  fillPrec();
+}
+function fillPrec(){
+  const list = (CATS[src]||{})[$('fOp').value] || [];
+  $('fPrec').innerHTML = list.map(p=>`<option>${p}</option>`).join('') + '<option value="__new">+ تفصيل جديد…</option>';
+  selfHint();
+}
+function selfBalance(adj){
+  const base = adj ? adj.value : 0, after = adj ? adj.afterId : 0;
+  return base + ROWS.filter(r=>r.src==='BANK'&&r.op==='POCKET'&&r.prec==='SELF'&&r.id>after).reduce((a,r)=>a+(r.out||0),0);
+}
+async function selfHint(){
+  const h=$('selfHint');
+  if ($('fPrec').value==='SELF'){
+    h.style.display='block'; h.textContent='الباقي في مدخرات البيت: '+fmt(selfBalance(await getMeta('selfAdj')))+' دج';
+  } else h.style.display='none';
+}
+$('fPrec').onchange = () => {
+  if ($('fPrec').value==='__new'){
+    const v = prompt('اكتب التفصيل الجديد');
+    if (v && v.trim()){ const o=$('fOp').value; CATS[src][o].unshift(v.trim()); fillPrec(); $('fPrec').value=v.trim(); }
+    else $('fPrec').selectedIndex=0;
+  }
+  selfHint();
+};
+$('fOp').onchange = fillPrec;
+seg('fSrc', v=>{src=v; fillOps();});
+seg('fKind', v=>{kind=v;});
+
+$('saveBtn').onclick = async () => {
+  const amt = parseFloat($('fAmt').value);
+  if (!amt) { $('saveNote').textContent='اكتب المبلغ'; return; }
+  const base = {day:$('fDay').value, src, op:$('fOp').value, prec:$('fPrec').value==='__new'?'':$('fPrec').value, inc:kind==='in'?amt:0, out:kind==='out'?amt:0, obs:$('fObs').value.trim()};
+  await addRow(base);
+  if (src==='BANK' && base.op==='Withdraw'){
+    await addRow({day:base.day,src:'BANK',op:'POCKET',prec:'SELF',inc:0,out:amt,obs:''});
+  }
+  await reload(); $('fAmt').value=''; $('fObs').value='';
+  $('saveNote').textContent='تم الحفظ'; setTimeout(()=>$('saveNote').textContent='',1800);
+  renderRecent(); selfHint();
+};
+function renderRecent(){
+  const last = ROWS.slice().sort((a,b)=>b.id-a.id).slice(0,6);
+  $('recent').innerHTML = last.map(r=>`<div class="item"><div>${r.op} · ${r.prec||'-'}<small>${r.day}${r.obs?' · '+r.obs:''}</small></div><div class="num ${r.inc?'pos':''}">${fmt(r.inc||r.out)}</div></div>`).join('');
+}
+
+function monthsList(){
+  const s=new Set(); ROWS.forEach(r=>{ if(r.day) s.add(r.day.slice(0,7)); });
+  return [...s].sort().reverse();
+}
+function renderSummary(){
+  const ms=monthsList(), sel=$('mSel'), cur=sel.value||ms[0];
+  sel.innerHTML = ms.map(m=>`<option ${m===cur?'selected':''}>${m}</option>`).join('');
+  const m = sel.value;
+  const exp = ROWS.filter(r=>r.src==='COUNT' && !NONEXP.includes(r.op) && r.day&&r.day.startsWith(m));
+  const by={}; let total=0;
+  exp.forEach(r=>{ by[r.op]=(by[r.op]||0)+(r.out||0); total+=(r.out||0); });
+  $('sTotal').textContent = fmt(total)+' دج';
+  const ent = Object.entries(by).filter(e=>e[1]!==0).sort((a,b)=>b[1]-a[1]);
+  $('sCats').innerHTML = ent.length ? ent.map(([k,v])=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${k}</span><span class="num">${fmt(v)}</span></div><div class="bar"><i style="width:${total?Math.max(2,v/total*100):0}%"></i></div></div>`).join('') : '<div class="note">ما في مصروف في هذا الشهر</div>';
+  const pk = ROWS.filter(r=>r.src==='COUNT'&&r.op==='POCKET'&&r.prec==='Remain'&&r.day&&r.day.startsWith(m)).sort((a,b)=>a.day.localeCompare(b.day));
+  const pocket = pk.length ? pk[0].out : 0;
+  $('sPocket').textContent = fmt(pocket);
+  const diff = pocket-total; $('sDiff').textContent = fmt(diff); $('sDiff').className='num '+(diff<0?'neg':'pos');
+  $('sLent').textContent = fmt(ROWS.filter(r=>r.src==='COUNT'&&r.op==='Lent'&&r.day&&r.day.startsWith(m)).reduce((a,r)=>a+(r.out||0),0));
+}
+$('mSel').onchange = renderSummary;
+$('mPrev').onclick = ()=>{const s=$('mSel'); if(s.selectedIndex>0){s.selectedIndex--; renderSummary();}};
+$('mNext').onclick = ()=>{const s=$('mSel'); if(s.selectedIndex<s.options.length-1){s.selectedIndex++; renderSummary();}};
+
+async function renderSet(){
+  $('selfBal').textContent = fmt(selfBalance(await getMeta('selfAdj')))+' دج';
+}
+$('selfAdjBtn').onclick = async () => {
+  const v=parseFloat($('selfAdj').value); if(isNaN(v)) return;
+  const maxId = ROWS.reduce((a,r)=>Math.max(a,r.id),0);
+  await setMeta('selfAdj',{value:v,afterId:maxId}); $('selfAdj').value=''; renderSet(); selfHint();
+};
+const esc = s => '"'+String(s??'').replace(/"/g,'""')+'"';
+$('expBtn').onclick = () => {
+  const head='DAY,SOURCE,OPERATION,Precision,INCOME,OUTCOME,OBS.';
+  const lines = ROWS.slice().sort((a,b)=>a.day.localeCompare(b.day)).map(r=>[r.day,r.src,r.op,r.prec,r.inc||'',r.out||'',r.obs].map(esc).join(','));
+  const blob = new Blob(['\ufeff'+head+'\n'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='expenses_'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+};
+$('impBtn').onclick = () => $('impFile').click();
+function parseCSV(t){
+  const out=[]; let row=[],cur='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){ if(c==='"'&&t[i+1]==='"'){cur+='"';i++;} else if(c==='"') q=false; else cur+=c; }
+    else if(c==='"') q=true; else if(c===','){row.push(cur);cur='';}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&t[i+1]==='\n') i++; row.push(cur);cur=''; if(row.length>1||row[0]) out.push(row); row=[]; }
+    else cur+=c;
+  }
+  if(cur||row.length){row.push(cur);out.push(row);} return out;
+}
+$('impFile').onchange = async e => {
+  const f=e.target.files[0]; if(!f) return;
+  const t=(await f.text()).replace(/^\ufeff/,''); const rs=parseCSV(t).slice(1);
+  if(!confirm('سيُستبدل كل ما في التطبيق بـ '+rs.length+' سطر. متأكد؟')) return;
+  await new Promise(r=>{const q=tx('rows','readwrite').clear(); q.onsuccess=r;});
+  await new Promise(r=>{const tt=db.transaction('rows','readwrite'),s=tt.objectStore('rows');
+    rs.forEach(a=>s.add({day:a[0],src:a[1],op:a[2],prec:a[3],inc:parseFloat(a[4])||0,out:parseFloat(a[5])||0,obs:a[6]||''})); tt.oncomplete=r;});
+  await reload(); $('dbNote').textContent='تم الاستيراد: '+rs.length+' سطر'; renderAll();
+};
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on')); $(b.dataset.p).classList.add('on');
+  $('ttl').textContent = {'p-add':'مصروفاتي','p-sum':'ملخص الشهر','p-set':'الإعدادات'}[b.dataset.p];
+  if(b.dataset.p==='p-sum') renderSummary(); if(b.dataset.p==='p-set') renderSet();
+});
+function renderAll(){ renderRecent(); renderSummary(); renderSet(); }
+(async()=>{
+  $('fDay').value = new Date().toISOString().slice(0,10);
+  db = await openDB(); await reload();
+  fillOps(); renderAll();
+})();
+</script>
+</body></html>
