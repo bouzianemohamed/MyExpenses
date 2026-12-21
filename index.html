@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#0f766e">
-<title>مصروفاتي</title>
+<title>MyExpenses</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f5f4;color:#12332f;padding-bottom:76px}
@@ -79,6 +79,7 @@ nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e}
   <button class="btn" id="expBtn">تصدير CSV</button>
   <button class="btn alt" id="impBtn">استيراد CSV</button>
   <input type="file" id="impFile" accept=".csv,text/csv" style="display:none">
+  <div class="note">نسخة تلقائية في Documents باسم masrofati-backup.csv</div>
   <div class="note" id="dbNote"></div>
  </div>
 </div>
@@ -184,7 +185,7 @@ $('saveBtn').onclick = async () => {
   if (src==='BANK' && base.op==='Withdraw'){
     await addRow({day:base.day,src:'BANK',op:'POCKET',prec:'SELF',inc:0,out:amt,obs:''});
   }
-  await reload(); $('fAmt').value=''; $('fObs').value='';
+  await reload(); autoBackup(); $('fAmt').value=''; $('fObs').value='';
   $('saveNote').textContent='تم الحفظ'; setTimeout(()=>$('saveNote').textContent='',1800);
   renderRecent(); selfHint();
 };
@@ -223,7 +224,7 @@ async function renderSet(){
 $('selfAdjBtn').onclick = async () => {
   const v=parseFloat($('selfAdj').value); if(isNaN(v)) return;
   const maxId = ROWS.reduce((a,r)=>Math.max(a,r.id),0);
-  await setMeta('selfAdj',{value:v,afterId:maxId}); $('selfAdj').value=''; renderSet(); selfHint();
+  await setMeta('selfAdj',{value:v,afterId:maxId}); $('selfAdj').value=''; renderSet(); selfHint(); autoBackup();
 };
 const esc = s => '"'+String(s??'').replace(/"/g,'""')+'"';
 $('expBtn').onclick = () => {
@@ -250,7 +251,7 @@ $('impFile').onchange = async e => {
   await new Promise(r=>{const q=tx('rows','readwrite').clear(); q.onsuccess=r;});
   await new Promise(r=>{const tt=db.transaction('rows','readwrite'),s=tt.objectStore('rows');
     rs.forEach(a=>s.add({day:a[0],src:a[1],op:a[2],prec:a[3],inc:parseFloat(a[4])||0,out:parseFloat(a[5])||0,obs:a[6]||''})); tt.oncomplete=r;});
-  await reload(); $('dbNote').textContent='تم الاستيراد: '+rs.length+' سطر'; renderAll();
+  await reload(); $('dbNote').textContent='تم الاستيراد: '+rs.length+' سطر'; renderAll(); autoBackup();
 };
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -260,10 +261,38 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.p==='p-sum') renderSummary(); if(b.dataset.p==='p-set') renderSet();
 });
 function renderAll(){ renderRecent(); renderSummary(); renderSet(); }
+
+/* ===== النسخة الاحتياطية التلقائية (Documents/masrofati-backup.csv) ===== */
+const BACKUP_FILE = 'masrofati-backup.csv';
+function buildCSV(){
+  const head='DAY,SOURCE,OPERATION,Precision,INCOME,OUTCOME,OBS.';
+  const lines = ROWS.slice().sort((a,b)=>(a.day||'').localeCompare(b.day||'')).map(r=>[r.day,r.src,r.op,r.prec,r.inc||'',r.out||'',r.obs].map(esc).join(','));
+  return '\ufeff'+head+'\n'+lines.join('\n');
+}
+let backupBusy=false, backupAgain=false;
+async function autoBackup(){
+  const FS = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem;
+  if(!FS) return;
+  if(backupBusy){ backupAgain=true; return; }
+  backupBusy=true;
+  try{
+    await FS.writeFile({path:BACKUP_FILE, data:buildCSV(), directory:'DOCUMENTS', encoding:'utf8', recursive:true});
+    const n=$('dbNote'); if(n) n.textContent='آخر نسخة احتياطية: '+new Date().toLocaleString('en-GB');
+  }catch(e){
+    const n=$('dbNote'); if(n) n.textContent='تعذّرت النسخة الاحتياطية: '+(e.message||e);
+  }
+  backupBusy=false;
+  if(backupAgain){ backupAgain=false; autoBackup(); }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) autoBackup(); });
+if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App){
+  Capacitor.Plugins.App.addListener('pause', autoBackup);
+}
+
 (async()=>{
   $('fDay').value = new Date().toISOString().slice(0,10);
   db = await openDB(); await reload();
-  fillOps(); renderAll();
+  fillOps(); renderAll(); autoBackup();
 })();
 </script>
 </body></html>
