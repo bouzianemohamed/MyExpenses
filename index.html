@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#0f766e">
-<title>MyExpenses</title>
+<title>My Expenses</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f5f4;color:#12332f;padding-bottom:76px}
@@ -35,6 +35,7 @@ nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e}
 .btn.del{background:#b42318;color:#fff}
 .editbar{background:#fff7e6;border:1px solid #f3d59a;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{padding:7px 4px;border-bottom:1px solid #edf3f2;text-align:start}tr[data-m]{cursor:pointer}
+#drill a{color:#1f8a70;cursor:pointer}
 </style>
 </head>
 <body>
@@ -62,25 +63,12 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{pa
 </div>
 
 <div id="p-sum" class="page">
- <div class="card">
-  <div class="mrow"><button id="mNext">‹</button><select id="mSel"></select><button id="mPrev">›</button></div>
- </div>
- <div class="card"><div class="note" style="margin:0 0 4px">مستهلكات الشهر</div><div class="big" id="sTotal">0</div></div>
- <div class="card" id="sCats"></div>
  <div class="card"><b>الأرصدة الحالية</b>
   <div class="row"><span>الباقي في الجيب</span><span class="num" id="bPocket">—</span></div>
   <div class="row"><span>الباقي في الحصالة</span><span class="num" id="bHome">0</span></div>
   <div class="row"><span>الباقي في البنك</span><span class="num" id="bBank">0</span></div>
  </div>
- <div class="card">
-  <div class="row"><span>الجيب (Remain) أول الشهر</span><span class="num" id="sPocket">0</span></div>
-  <div class="row"><span>الفرق: الجيب ناقص المستهلكات</span><span class="num" id="sDiff">0</span></div>
- </div>
- <div class="card"><div class="row"><span>السلف (Lent) هذا الشهر</span><span class="num" id="sLent">0</span></div></div>
- <div class="card"><b>الجدول الشهري</b>
-  <table><thead><tr><th>الشهر</th><th>المصروف</th><th>الراتب</th><th>السلف</th></tr></thead><tbody id="mTable"></tbody></table>
- </div>
- <div class="card"><b>عمليات الشهر</b><div id="mOps"></div></div>
+ <div id="drill"></div>
 </div>
 
 <div id="p-set" class="page">
@@ -88,6 +76,8 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{pa
   <b>الباقي في الجيب (Remain)</b>
   <div class="big" id="remainBal">0</div>
   <div class="note" id="remainNote"></div>
+  <label>المبلغ الموجود فعلاً في الجيب</label><input type="number" inputmode="decimal" id="realPocket">
+  <button class="btn alt" id="lostBtn">معادلة الرصيد (LOST)</button>
  </div>
  <div class="card">
   <b>رصيد SELF (مدخرات الحصالة)</b>
@@ -156,7 +146,7 @@ const SEED = [];
 const NONEXP = ['POCKET','Lent','Withdraw','Salary','Saving','Investment'];
 const $ = id => document.getElementById(id);
 
-const EN={'الجدول الشهري':'Monthly table','الشهر':'Month','المصروف':'Spending','الراتب':'Salary','السلف':'Lent','عمليات الشهر':'Month entries','مصروفاتي':'My Expenses','ملخص الشهر':'Monthly summary','الإعدادات':'Settings','التاريخ':'Date','المصدر':'Source','الحساب (COUNT)':'Account (COUNT)','البنك (BANK)':'Bank (BANK)','العملية':'Operation','التفصيل':'Detail','النوع':'Type','مصروف':'Expense','دخل':'Income','المبلغ (دج)':'Amount (DZD)','ملاحظة (اختياري)':'Note (optional)','أنت تعدّل عملية مسجّلة':'Editing a saved entry','حفظ':'Save','حفظ التعديل':'Save changes','حذف هذه العملية':'Delete this entry','إلغاء التعديل':'Cancel edit','آخر ما سجّلته':'Latest entries','(اضغط على عملية لتعديلها أو حذفها)':'(tap an entry to edit or delete it)','عرض كل العمليات':'Show all entries','مستهلكات الشهر':'Month spending','الأرصدة الحالية':'Current balances','الباقي في الجيب':'Left in pocket','الباقي في الحصالة':'Left in money box','الباقي في البنك':'Left in bank','الجيب (Remain) أول الشهر':'Pocket at start of month','الفرق: الجيب ناقص المستهلكات':'Pocket minus spending','السلف (Lent) هذا الشهر':'Lent this month','ما في مصروف في هذا الشهر':'No spending this month','الباقي في الجيب (Remain)':'Left in pocket (Remain)','رصيد SELF (مدخرات الحصالة)':'Money box savings (SELF)','رصيد البنك':'Bank balance','تعديل يدوي للرصيد':'Set balance manually','الرصيد الحقيقي في الحصالة':'Actual cash in money box','الرصيد الحقيقي في البنك':'Actual bank balance','اللغة':'Language','نقل البيانات':'Data','تصدير CSV':'Export CSV','استيراد CSV':'Import CSV','نسخة تلقائية في Documents/masrofaty':'Auto backup in Documents/masrofaty','إدخال':'Add','الملخص':'Summary','اكتب المبلغ':'Enter an amount','تم الحفظ':'Saved','تم الحذف':'Deleted','تم حفظ التعديل':'Changes saved','حذف هذه العملية نهائياً؟':'Delete this entry permanently?','اكتب التفصيل الجديد':'New detail','+ تفصيل جديد…':'+ New detail…'};
+const EN={'كل السنوات':'All years','الدخل':'Income','الحاصل':'Result','أين الحاصل':'Where it went','المدخرات':'Savings','الحصالة':'Money box','الممتلكات':'Assets','البنك والجيب':'Bank and pocket','المصروف مقارنة بـ':'Spending vs','متوسط المصروف اليومي':'Daily average','السنوات':'Years','الأشهر':'Months','الأيام':'Days','أكبر أبواب المصروف':'Top spending','السلف حسب الشخص':'Loans by person','منذ':'since','أعطيت':'lent','رجع':'returned','الشراء':'bought','البيع':'sold','الفرق':'difference','رصيد الجيب أول الشهر':'Pocket at start of month','المضاف إلى الجيب':'Added to pocket','مصروف الجيب':'Pocket spending','الباقي آخر الشهر':'Left at end of month','المبلغ الموجود فعلاً في الجيب':'Actual cash in pocket','معادلة الرصيد (LOST)':'Balance it (LOST)','الباقي في الحصالة':'Left in money box','رصيد SELF (مدخرات الحصالة)':'Money box savings (SELF)','الرصيد الحقيقي في الحصالة':'Actual cash in money box','الجدول الشهري':'Monthly table','الشهر':'Month','المصروف':'Spending','الراتب':'Salary','السلف':'Lent','عمليات الشهر':'Month entries','مصروفاتي':'My Expenses','ملخص الشهر':'Monthly summary','الإعدادات':'Settings','التاريخ':'Date','المصدر':'Source','الحساب (COUNT)':'Account (COUNT)','البنك (BANK)':'Bank (BANK)','العملية':'Operation','التفصيل':'Detail','النوع':'Type','مصروف':'Expense','دخل':'Income','المبلغ (دج)':'Amount (DZD)','ملاحظة (اختياري)':'Note (optional)','أنت تعدّل عملية مسجّلة':'Editing a saved entry','حفظ':'Save','حفظ التعديل':'Save changes','حذف هذه العملية':'Delete this entry','إلغاء التعديل':'Cancel edit','آخر ما سجّلته':'Latest entries','(اضغط على عملية لتعديلها أو حذفها)':'(tap an entry to edit or delete it)','عرض كل العمليات':'Show all entries','مستهلكات الشهر':'Month spending','الأرصدة الحالية':'Current balances','الباقي في الجيب':'Left in pocket','الباقي في الحصالة':'Left in money box','الباقي في البنك':'Left in bank','الجيب (Remain) أول الشهر':'Pocket at start of month','الفرق: الجيب ناقص المستهلكات':'Pocket minus spending','السلف (Lent) هذا الشهر':'Lent this month','ما في مصروف في هذا الشهر':'No spending this month','الباقي في الجيب (Remain)':'Left in pocket (Remain)','رصيد SELF (مدخرات الحصالة)':'Money box savings (SELF)','رصيد البنك':'Bank balance','تعديل يدوي للرصيد':'Set balance manually','الرصيد الحقيقي في الحصالة':'Actual cash in money box','الرصيد الحقيقي في البنك':'Actual bank balance','اللغة':'Language','نقل البيانات':'Data','تصدير CSV':'Export CSV','استيراد CSV':'Import CSV','نسخة تلقائية في Documents/masrofaty':'Auto backup in Documents/masrofaty','إدخال':'Add','الملخص':'Summary','اكتب المبلغ':'Enter an amount','تم الحفظ':'Saved','تم الحذف':'Deleted','تم حفظ التعديل':'Changes saved','حذف هذه العملية نهائياً؟':'Delete this entry permanently?','اكتب التفصيل الجديد':'New detail','+ تفصيل جديد…':'+ New detail…'};
 let LANG=null; try{LANG=localStorage.getItem('lang');}catch(e){}
 const T = a => LANG==='en' ? (EN[a]||a) : a;
 function translate(){
@@ -298,46 +288,76 @@ function renderRecent(){
   $('recent').innerHTML = last.map(r=>`<div class="item" onclick="startEdit(${r.id})"><div>${r.op} · ${r.prec||'-'}<small>${r.day}${r.obs?' · '+r.obs:''}</small></div><div class="num ${r.inc?'pos':''}">${fmt(r.inc||r.out)}</div></div>`).join('');
 }
 
-function monthsList(){
-  const s=new Set(); ROWS.forEach(r=>{ if(r.day) s.add(r.day.slice(0,7)); });
-  return [...s].sort().reverse();
+let path=[];
+const h=v=>String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const val=r=>(r.out||0)-(r.inc||0);
+const isExp=r=>!NONEXP.includes(r.op);
+function totals(R){
+  const t={inc:0,exp:0,sav:0,box:0,lent:0,inv:0};
+  for(const r of R){
+    if(r.op==='Salary') t.inc+=r.inc||r.out||0;
+    else if(r.op==='Saving') t.sav+=val(r);
+    else if(r.op==='Investment') t.inv+=val(r);
+    else if(r.op==='Lent') t.lent+=val(r);
+    else if(r.op==='POCKET'){ if(r.src==='BANK'&&r.prec==='SELF') t.box+=r.out||0; }
+    else if(isExp(r)) t.exp+=val(r);
+  }
+  return t;
 }
-function renderMonthly(m){
-  const sum=(mm,f)=>ROWS.filter(r=>r.day&&r.day.startsWith(mm)&&f(r)).reduce((a,r)=>a+(r.out||r.inc||0),0);
-  $('mTable').innerHTML = monthsList().map(mm=>`<tr data-m="${mm}" style="${mm===m?'font-weight:700':''}"><td>${mm}</td><td>${fmt(ROWS.filter(r=>r.day&&r.day.startsWith(mm)&&r.src==='COUNT'&&!NONEXP.includes(r.op)).reduce((a,r)=>a+(r.out||0),0))}</td><td>${fmt(sum(mm,r=>r.op==='Salary'))}</td><td>${fmt(sum(mm,r=>r.op==='Lent'&&!r.inc))}</td></tr>`).join('');
-  $('mTable').querySelectorAll('tr').forEach(t=>t.onclick=()=>{$('mSel').value=t.dataset.m; renderSummary();});
-  $('mOps').innerHTML = ROWS.filter(r=>r.day&&r.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id).map(r=>`<div class="item" onclick="startEdit(${r.id})"><div>${r.op} · ${r.prec||'-'}<small>${r.day} · ${r.src}${r.obs?' · '+r.obs:''}</small></div><div class="num ${r.inc?'pos':''}">${fmt(r.inc||r.out)}</div></div>`).join('');
-}
+const line=(l,v,c)=>`<div class="row"><span>${T(l)}</span><span class="num ${c||''}">${fmt(Math.round(v))}</span></div>`;
+const label=k=>k.length===4?k:k.length===7?new Date(k+'-15').toLocaleDateString(LANG==='en'?'en-GB':'ar-DZ',{month:'long',year:'numeric'}):k;
+function go(k){ path=k?[k.slice(0,4),k.slice(0,7),k].slice(0,k.length===4?1:k.length===7?2:3):[]; renderSummary(); window.scrollTo(0,0); }
 function renderSummary(){
-  const ms=monthsList(), sel=$('mSel'), cur=sel.value||ms[0];
-  sel.innerHTML = ms.map(m=>`<option ${m===cur?'selected':''}>${m}</option>`).join('');
-  const m = sel.value;
-  renderMonthly(m);
-  const exp = ROWS.filter(r=>r.src==='COUNT' && !NONEXP.includes(r.op) && r.day&&r.day.startsWith(m));
-  const by={}; let total=0;
-  exp.forEach(r=>{ by[r.op]=(by[r.op]||0)+(r.out||0); total+=(r.out||0); });
-  $('sTotal').textContent = fmt(total)+' دج';
-  const ent = Object.entries(by).filter(e=>e[1]!==0).sort((a,b)=>b[1]-a[1]);
-  $('sCats').innerHTML = ent.length ? ent.map(([k,v])=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${k}</span><span class="num">${fmt(v)}</span></div><div class="bar"><i style="width:${total?Math.max(2,v/total*100):0}%"></i></div></div>`).join('') : `<div class="note">${T('ما في مصروف في هذا الشهر')}</div>`;
-  const pk = ROWS.filter(r=>r.src==='COUNT'&&r.op==='POCKET'&&r.prec==='Remain'&&r.day&&r.day.startsWith(m)).sort((a,b)=>a.day.localeCompare(b.day));
-  const pocket = pk.length ? pk[0].out : 0;
-  $('sPocket').textContent = fmt(pocket);
-  const diff = pocket-total; $('sDiff').textContent = fmt(diff); $('sDiff').className='num '+(diff<0?'neg':'pos');
-  renderBalances();
-  $('sLent').textContent = fmt(ROWS.filter(r=>r.src==='COUNT'&&r.op==='Lent'&&r.day&&r.day.startsWith(m)).reduce((a,r)=>a+(r.out||0),0));
+  const key=path[path.length-1]||'';
+  const all=ROWS.filter(r=>r.day), R=all.filter(r=>r.day.startsWith(key)), t=totals(R), res=t.inc-t.exp;
+  let out=`<div class="card"><a onclick="go('')">${T('كل السنوات')}</a>${path.map(k=>` ‹ <a onclick="go('${k}')">${h(label(k))}</a>`).join('')}</div>`;
+  if(key.length<10){
+    out+=`<div class="card">${line('الدخل',t.inc)}${line('المصروف',t.exp)}<b>${line('الحاصل',res,res<0?'neg':'pos')}</b>
+    <div class="note">${T('أين الحاصل')}</div>${line('المدخرات',t.sav)}${line('الحصالة',t.box)}${line('السلف',t.lent)}${line('الممتلكات',t.inv)}${line('البنك والجيب',res-t.sav-t.box-t.lent-t.inv)}`;
+    if(key){
+      const keys=[...new Set(all.map(r=>r.day.slice(0,key.length)))].sort(), prev=keys[keys.indexOf(key)-1];
+      if(prev){ const pe=totals(all.filter(r=>r.day.startsWith(prev))).exp; if(pe>0) out+=`<div class="note">${T('المصروف مقارنة بـ')} ${h(label(prev))}: ${t.exp>=pe?'+':''}${Math.round((t.exp-pe)/pe*100)}%</div>`; }
+    }
+    if(key.length===7){
+      const p=pocketMonth(key), days=new Set(R.filter(isExp).map(r=>r.day)).size;
+      out+=line('متوسط المصروف اليومي',days?t.exp/days:0);
+      if(p&&p.month===key) out+=line('رصيد الجيب أول الشهر',p.open)+line('المضاف إلى الجيب',p.added)+line('الباقي آخر الشهر',p.left);
+    }
+    out+='</div>';
+    const len=key.length===0?4:key.length===4?7:10, g={};
+    R.forEach(r=>(g[r.day.slice(0,len)]=g[r.day.slice(0,len)]||[]).push(r));
+    const list=Object.keys(g).sort().reverse().map(k=>[k,totals(g[k])]), max=Math.max(1,...list.map(x=>x[1].exp));
+    out+=`<div class="card"><b>${T(len===4?'السنوات':len===7?'الأشهر':'الأيام')}</b>`+list.map(([k,x])=>`<div class="item" onclick="go('${k}')"><div style="flex:1">${h(label(k))}<small>${T('المصروف')} ${fmt(Math.round(x.exp))}${len<10?' · '+T('الحاصل')+' '+fmt(Math.round(x.inc-x.exp)):''}</small><div style="height:5px;border-radius:3px;background:#1f8a70;width:${Math.max(0,x.exp/max*100)}%"></div></div></div>`).join('')+'</div>';
+    const c={}; R.filter(isExp).forEach(r=>c[r.op]=(c[r.op]||0)+val(r));
+    out+=`<div class="card"><b>${T('أكبر أبواب المصروف')}</b>${Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,5).map(([k,v])=>line(h(k),v)).join('')}</div>`;
+  } else {
+    out+=`<div class="card">${line('المصروف',t.exp)}<table><tr><th>${T('العملية')}</th><th>${T('التفصيل')}</th><th>${T('المبلغ')}</th></tr>${R.map(r=>`<tr onclick="startEdit(${r.id})"><td>${h(r.op)}<br><small>${h(r.src)}</small></td><td>${h(r.prec)}<br><small>${h(r.obs)}</small></td><td class="num ${r.inc?'pos':''}">${fmt(r.inc||r.out)}</td></tr>`).join('')}</table></div>`;
+  }
+  if(!key) out+=extras(all);
+  $('drill').innerHTML=out;
 }
-$('mSel').onchange = renderSummary;
-$('mPrev').onclick = ()=>{const s=$('mSel'); if(s.selectedIndex>0){s.selectedIndex--; renderSummary();}};
-$('mNext').onclick = ()=>{const s=$('mSel'); if(s.selectedIndex<s.options.length-1){s.selectedIndex++; renderSummary();}};
-
-
-function remainInfo(){
-  const pk = ROWS.filter(r=>r.src==='COUNT'&&r.op==='POCKET'&&r.prec==='Remain'&&r.day).sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id);
-  if(!pk.length) return null;
-  const start = pk[0];
-  const m = start.day.slice(0,7);
-  const spent = ROWS.filter(r=>r.src==='COUNT' && !NONEXP.includes(r.op) && r.day && r.day.startsWith(m) && r.day>=start.day).reduce((a,r)=>a+(r.out||0),0);
-  return {base:start.out||start.inc||0, spent, left:(start.out||start.inc||0)-spent, month:m};
+function extras(all){
+  const group=op=>{const g={}; all.filter(r=>r.op===op).sort((a,b)=>a.day.localeCompare(b.day)||a.id-b.id).forEach(r=>{const n=(r.prec||r.obs||'?').trim(), k=n.toUpperCase(), x=g[k]=g[k]||{n,bal:0,buy:0,sell:0,since:''}, v=val(r); if(Math.abs(x.bal)<0.01&&v) x.since=r.day; x.bal+=v; if(v>0) x.buy+=v; else x.sell-=v;}); return Object.values(g);};
+  const loans=group('Lent').filter(x=>Math.abs(x.bal)>=1).sort((a,b)=>b.bal-a.bal);
+  return `<div class="card"><b>${T('السلف حسب الشخص')}</b>${loans.map(x=>`<div class="item"><div>${h(x.n)}<small>${T('منذ')} ${x.since} · ${T('أعطيت')} ${fmt(x.buy)} · ${T('رجع')} ${fmt(x.sell)}</small></div><div class="num ${x.bal<0?'neg':''}">${fmt(x.bal)}</div></div>`).join('')}</div>
+  <div class="card"><b>${T('الممتلكات')}</b>${group('Investment').map(x=>`<div class="item"><div>${h(x.n)}<small>${T('الشراء')} ${fmt(x.buy)}${x.sell?' · '+T('البيع')+' '+fmt(x.sell)+' · '+T('الفرق')+' '+fmt(x.sell-x.buy):''}</small></div></div>`).join('')}</div>`;
+}
+function pocketMonth(month){
+  const cur = month || new Date().toLocaleDateString('en-CA').slice(0,7);
+  const by={};
+  ROWS.forEach(r=>{ if(r.src!=='COUNT'||!r.day) return; const k=r.day.slice(0,7); (by[k]=by[k]||[]).push(r); });
+  const months=[...new Set([...Object.keys(by),cur])].sort().filter(k=>k<=cur);
+  let close=0, res=null;
+  for(const k of months){
+    const R=by[k]||[];
+    const rec=R.filter(r=>r.op==='POCKET'&&r.prec==='Remain'&&(r.out||r.inc)>0).sort((a,b)=>a.day.localeCompare(b.day)||a.id-b.id)[0];
+    const open = rec ? (rec.out||rec.inc) : close;
+    const added = R.filter(r=>r.op==='POCKET'&&r.prec!=='Remain').reduce((a,r)=>a+(r.out||r.inc||0),0);
+    const spent = R.filter(r=>!NONEXP.includes(r.op)).reduce((a,r)=>a+(r.out||0)-(r.inc||0),0);
+    close = Math.round((open+added-spent)*100)/100;
+    res={month:k,open,added,spent,left:close};
+  }
+  return res;
 }
 function bankBalance(adj){
   const base = adj ? adj.value : 0, after = adj ? adj.afterId : 0;
@@ -348,24 +368,27 @@ function bankBalance(adj){
   },0);
 }
 async function renderBalances(){
-  const ri=remainInfo(), home=selfBalance(await getMeta('selfAdj')), bank=bankBalance(await getMeta('bankAdj'));
-  $('bPocket').textContent = ri ? fmt(ri.left) : '—';
+  const ri=pocketMonth(), home=selfBalance(await getMeta('selfAdj')), bank=bankBalance(await getMeta('bankAdj'));
+  $('bPocket').textContent = fmt(ri.left);
   $('bHome').textContent = fmt(home);
   $('bBank').textContent = $('bankBal').textContent = fmt(bank);
 }
 async function renderSet(){
   await renderBalances();
   $('selfBal').textContent = fmt(selfBalance(await getMeta('selfAdj')))+' دج';
-  const ri = remainInfo();
-  if (ri){
-    $('remainBal').textContent = fmt(ri.left)+' دج';
-    $('remainBal').className = 'big '+(ri.left<0?'neg':'pos');
-    $('remainNote').textContent = (LANG==='en'?'Pocket '+fmt(ri.base)+' minus spending in '+ri.month+': '+fmt(ri.spent)+' (loans excluded)':'الجيب '+fmt(ri.base)+' ناقص مصروفات '+ri.month+': '+fmt(ri.spent)+' (السلف لا تدخل)');
-  } else {
-    $('remainBal').textContent = '—';
-    $('remainNote').textContent = (LANG==='en'?'Add COUNT > POCKET > Remain with your starting pocket amount':'سجّل عملية COUNT ثم POCKET ثم Remain بمبلغ الجيب أول الشهر');
-  }
+  const ri = pocketMonth();
+  $('remainBal').textContent = fmt(ri.left)+' دج';
+  $('remainBal').className = 'big '+(ri.left<0?'neg':'pos');
+  $('remainNote').textContent = (LANG==='en'?'Opening ':'أول الشهر ')+fmt(ri.open)+' + '+fmt(ri.added)+' − '+fmt(ri.spent);
 }
+$('lostBtn').onclick = async () => {
+  const v=parseFloat($('realPocket').value); if(isNaN(v)) return;
+  const diff=Math.round((pocketMonth().left-v)*100)/100;
+  if(!diff){ $('realPocket').value=''; return; }
+  if(!confirm((LANG==='en'?'Add a LOST entry of ':'إضافة مدخل LOST بمبلغ ')+fmt(diff)+'?')) return;
+  await addRow({day:new Date().toLocaleDateString('en-CA'),src:'COUNT',op:'OTHER',prec:'LOST',inc:0,out:diff,obs:''});
+  $('realPocket').value=''; await reload(); autoBackup(); renderAll();
+};
 $('bankAdjBtn').onclick = async () => {
   const v=parseFloat($('bankAdj').value); if(isNaN(v)) return;
   await setMeta('bankAdj',{value:v,afterId:ROWS.reduce((a,r)=>Math.max(a,r.id),0)});
