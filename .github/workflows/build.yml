@@ -30,6 +30,21 @@ jobs:
         run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <application#' android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' android/app/src/main/AndroidManifest.xml
+      - name: Use fixed signing key
+        run: |
+          echo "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" | base64 -d > android/app/debug.keystore
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file('debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+          }
+          GRADLE
       - name: Build APK
         run: |
           cd android
