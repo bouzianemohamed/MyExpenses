@@ -31,6 +31,10 @@ nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e}
 .mrow select{flex:1}
 .item{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #edf3f2;font-size:14px}
 .item small{color:#6b8681;display:block}
+.item{cursor:pointer}
+.btn.del{background:#b42318;color:#fff}
+.editbar{background:#fff7e6;border:1px solid #f3d59a;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{padding:7px 4px;border-bottom:1px solid #edf3f2;text-align:start}tr[data-m]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -48,10 +52,13 @@ nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e}
   <div class="seg" id="fKind"><button data-v="out" class="on">مصروف</button><button data-v="in">دخل</button></div>
   <label>المبلغ (دج)</label><input type="number" inputmode="decimal" id="fAmt" placeholder="0">
   <label>ملاحظة (اختياري)</label><input type="text" id="fObs">
+  <div id="editBar" class="editbar" style="display:none">أنت تعدّل عملية مسجّلة</div>
   <button class="btn" id="saveBtn">حفظ</button>
+  <button class="btn del" id="delBtn" style="display:none">حذف هذه العملية</button>
+  <button class="btn alt" id="cancelEditBtn" style="display:none">إلغاء التعديل</button>
   <div class="note" id="saveNote"></div>
  </div>
- <div class="card"><b>آخر ما سجّلته</b><div id="recent"></div></div>
+ <div class="card"><b>آخر ما سجّلته</b> <span class="note">(اضغط على عملية لتعديلها أو حذفها)</span><div id="recent"></div><button class="btn alt" id="allBtn">عرض كل العمليات</button></div>
 </div>
 
 <div id="p-sum" class="page">
@@ -60,26 +67,50 @@ nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e}
  </div>
  <div class="card"><div class="note" style="margin:0 0 4px">مستهلكات الشهر</div><div class="big" id="sTotal">0</div></div>
  <div class="card" id="sCats"></div>
+ <div class="card"><b>الأرصدة الحالية</b>
+  <div class="row"><span>الباقي في الجيب</span><span class="num" id="bPocket">—</span></div>
+  <div class="row"><span>الباقي في الحصالة</span><span class="num" id="bHome">0</span></div>
+  <div class="row"><span>الباقي في البنك</span><span class="num" id="bBank">0</span></div>
+ </div>
  <div class="card">
   <div class="row"><span>الجيب (Remain) أول الشهر</span><span class="num" id="sPocket">0</span></div>
   <div class="row"><span>الفرق: الجيب ناقص المستهلكات</span><span class="num" id="sDiff">0</span></div>
  </div>
  <div class="card"><div class="row"><span>السلف (Lent) هذا الشهر</span><span class="num" id="sLent">0</span></div></div>
+ <div class="card"><b>الجدول الشهري</b>
+  <table><thead><tr><th>الشهر</th><th>المصروف</th><th>الراتب</th><th>السلف</th></tr></thead><tbody id="mTable"></tbody></table>
+ </div>
+ <div class="card"><b>عمليات الشهر</b><div id="mOps"></div></div>
 </div>
 
 <div id="p-set" class="page">
  <div class="card">
-  <b>رصيد SELF (مدخرات البيت)</b>
+  <b>الباقي في الجيب (Remain)</b>
+  <div class="big" id="remainBal">0</div>
+  <div class="note" id="remainNote"></div>
+ </div>
+ <div class="card">
+  <b>رصيد SELF (مدخرات الحصالة)</b>
   <div class="big" id="selfBal">0</div>
-  <label>تعديل يدوي للرصيد</label><input type="number" inputmode="decimal" id="selfAdj" placeholder="الرصيد الحقيقي في البيت">
+  <label>تعديل يدوي للرصيد</label><input type="number" inputmode="decimal" id="selfAdj" placeholder="الرصيد الحقيقي في الحصالة">
   <button class="btn alt" id="selfAdjBtn">حفظ التعديل</button>
+ </div>
+ <div class="card">
+  <b>رصيد البنك</b>
+  <div class="big" id="bankBal">0</div>
+  <label>تعديل يدوي للرصيد</label><input type="number" inputmode="decimal" id="bankAdj" placeholder="الرصيد الحقيقي في البنك">
+  <button class="btn alt" id="bankAdjBtn">حفظ التعديل</button>
+ </div>
+ <div class="card">
+  <b>اللغة</b>
+  <button class="btn alt" id="langBtn">English</button>
  </div>
  <div class="card">
   <b>نقل البيانات</b>
   <button class="btn" id="expBtn">تصدير CSV</button>
   <button class="btn alt" id="impBtn">استيراد CSV</button>
   <input type="file" id="impFile" accept=".csv,text/csv" style="display:none">
-  <div class="note">نسخة تلقائية في Documents باسم masrofati-backup.csv</div>
+  <div class="note">نسخة تلقائية في Documents/masrofaty</div>
   <div class="note" id="dbNote"></div>
  </div>
 </div>
@@ -95,7 +126,7 @@ nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e}
 const CATS = {
  "COUNT": {
   "SUPPLY": ["RESTORATION","COFFEE","Grocery","Fruits","Meat","Drink","Vegetables","Bread","Dairy","Sweet","Nuts","ICECREAM"],
-  "SPENT": ["HOME","Baby","Guest","Facture","Cleaning","wedding","Contribution","Other","Sacrifice","Reception","Lawyer","loyer"],
+  "SPENT": ["HOME","Baby","Guest","Facture","Cleaning","Wedding","Contribution","Other","Sacrifice","Reception","Lawyer","Loyer"],
   "GIVES": ["Donation","ZAKAT","Sarah","Hadj","Guest","Gift","Baby"],
   "TRANSPORT": ["Fuel","Public","Taxi","PARKING","Travelling"],
   "UTILITIES": ["COMMUNICATION","DOCS","Education","Accessories","Other"],
@@ -124,6 +155,19 @@ const CATS = {
 const SEED = [];
 const NONEXP = ['POCKET','Lent','Withdraw','Salary','Saving','Investment'];
 const $ = id => document.getElementById(id);
+
+const EN={'الجدول الشهري':'Monthly table','الشهر':'Month','المصروف':'Spending','الراتب':'Salary','السلف':'Lent','عمليات الشهر':'Month entries','مصروفاتي':'My Expenses','ملخص الشهر':'Monthly summary','الإعدادات':'Settings','التاريخ':'Date','المصدر':'Source','الحساب (COUNT)':'Account (COUNT)','البنك (BANK)':'Bank (BANK)','العملية':'Operation','التفصيل':'Detail','النوع':'Type','مصروف':'Expense','دخل':'Income','المبلغ (دج)':'Amount (DZD)','ملاحظة (اختياري)':'Note (optional)','أنت تعدّل عملية مسجّلة':'Editing a saved entry','حفظ':'Save','حفظ التعديل':'Save changes','حذف هذه العملية':'Delete this entry','إلغاء التعديل':'Cancel edit','آخر ما سجّلته':'Latest entries','(اضغط على عملية لتعديلها أو حذفها)':'(tap an entry to edit or delete it)','عرض كل العمليات':'Show all entries','مستهلكات الشهر':'Month spending','الأرصدة الحالية':'Current balances','الباقي في الجيب':'Left in pocket','الباقي في الحصالة':'Left in money box','الباقي في البنك':'Left in bank','الجيب (Remain) أول الشهر':'Pocket at start of month','الفرق: الجيب ناقص المستهلكات':'Pocket minus spending','السلف (Lent) هذا الشهر':'Lent this month','ما في مصروف في هذا الشهر':'No spending this month','الباقي في الجيب (Remain)':'Left in pocket (Remain)','رصيد SELF (مدخرات الحصالة)':'Money box savings (SELF)','رصيد البنك':'Bank balance','تعديل يدوي للرصيد':'Set balance manually','الرصيد الحقيقي في الحصالة':'Actual cash in money box','الرصيد الحقيقي في البنك':'Actual bank balance','اللغة':'Language','نقل البيانات':'Data','تصدير CSV':'Export CSV','استيراد CSV':'Import CSV','نسخة تلقائية في Documents/masrofaty':'Auto backup in Documents/masrofaty','إدخال':'Add','الملخص':'Summary','اكتب المبلغ':'Enter an amount','تم الحفظ':'Saved','تم الحذف':'Deleted','تم حفظ التعديل':'Changes saved','حذف هذه العملية نهائياً؟':'Delete this entry permanently?','اكتب التفصيل الجديد':'New detail','+ تفصيل جديد…':'+ New detail…'};
+let LANG=null; try{LANG=localStorage.getItem('lang');}catch(e){}
+const T = a => LANG==='en' ? (EN[a]||a) : a;
+function translate(){
+  document.documentElement.lang = LANG==='en'?'en':'ar';
+  document.documentElement.dir = LANG==='en'?'ltr':'rtl';
+  if(LANG!=='en') return;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let n; while((n=w.nextNode())){ const k=n.nodeValue.trim(); if(EN[k]) n.nodeValue=EN[k]; }
+  document.querySelectorAll('[placeholder]').forEach(e=>e.placeholder=T(e.placeholder));
+}
+function setLang(l){ try{localStorage.setItem('lang',l);}catch(e){} location.reload(); }
 const fmt = n => Math.round(n).toLocaleString('en-US');
 let db, ROWS = [];
 
@@ -135,6 +179,8 @@ function openDB(){return new Promise((res,rej)=>{
 const tx = (st,mode='readonly') => db.transaction(st,mode).objectStore(st);
 const getAll = () => new Promise(r=>{const q=tx('rows').getAll(); q.onsuccess=()=>r(q.result);});
 const addRow = o => new Promise(r=>{const q=tx('rows','readwrite').add(o); q.onsuccess=()=>r(q.result);});
+const putRow = o => new Promise(r=>{const q=tx('rows','readwrite').put(o); q.onsuccess=()=>r(q.result);});
+const delRow = id => new Promise(r=>{const q=tx('rows','readwrite').delete(id); q.onsuccess=()=>r();});
 const getMeta = k => new Promise(r=>{const q=tx('meta').get(k); q.onsuccess=()=>r(q.result);});
 const setMeta = (k,v) => new Promise(r=>{const q=tx('meta','readwrite').put(v,k); q.onsuccess=()=>r();});
 async function reload(){ ROWS = await getAll(); }
@@ -152,7 +198,7 @@ function fillOps(){
 }
 function fillPrec(){
   const list = (CATS[src]||{})[$('fOp').value] || [];
-  $('fPrec').innerHTML = list.map(p=>`<option>${p}</option>`).join('') + '<option value="__new">+ تفصيل جديد…</option>';
+  $('fPrec').innerHTML = list.map(p=>`<option>${p}</option>`).join('') + `<option value="__new">${T('+ تفصيل جديد…')}</option>`;
   selfHint();
 }
 function selfBalance(adj){
@@ -162,12 +208,12 @@ function selfBalance(adj){
 async function selfHint(){
   const h=$('selfHint');
   if ($('fPrec').value==='SELF'){
-    h.style.display='block'; h.textContent='الباقي في مدخرات البيت: '+fmt(selfBalance(await getMeta('selfAdj')))+' دج';
+    h.style.display='block'; h.textContent=(LANG==='en'?'Money box savings left: ':'الباقي في مدخرات الحصالة: ')+fmt(selfBalance(await getMeta('selfAdj')))+' دج';
   } else h.style.display='none';
 }
 $('fPrec').onchange = () => {
   if ($('fPrec').value==='__new'){
-    const v = prompt('اكتب التفصيل الجديد');
+    const v = prompt(T('اكتب التفصيل الجديد'));
     if (v && v.trim()){ const o=$('fOp').value; CATS[src][o].unshift(v.trim()); fillPrec(); $('fPrec').value=v.trim(); }
     else $('fPrec').selectedIndex=0;
   }
@@ -177,50 +223,154 @@ $('fOp').onchange = fillPrec;
 seg('fSrc', v=>{src=v; fillOps();});
 seg('fKind', v=>{kind=v;});
 
+function pairOf(w){
+  if(!w || w.src!=='BANK' || w.op!=='Withdraw') return null;
+  const c = ROWS.filter(r=>r.src==='BANK'&&r.op==='POCKET'&&r.prec==='SELF');
+  return c.find(r=>r.link===w.id) || c.find(r=>!r.link&&r.id===w.id+1&&r.day===w.day&&r.out===(w.out||w.inc)) || null;
+}
+let editId = null;
+function setEditUI(on){
+  $('editBar').style.display = on?'block':'none';
+  $('delBtn').style.display = on?'block':'none';
+  $('cancelEditBtn').style.display = on?'block':'none';
+  $('saveBtn').textContent = T(on?'حفظ التعديل':'حفظ');
+}
+function startEdit(id){
+  const r = ROWS.find(x=>x.id===id); if(!r) return;
+  editId = id; setEditUI(true);
+  $('fDay').value = r.day || '';
+  src = r.src; $('fSrc').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===src));
+  fillOps(); $('fOp').value = r.op;
+  fillPrec();
+  if (r.prec && ![...$('fPrec').options].some(o=>o.value===r.prec)){
+    const o=document.createElement('option'); o.textContent=r.prec; $('fPrec').insertBefore(o, $('fPrec').firstChild);
+  }
+  $('fPrec').value = r.prec || '';
+  kind = r.inc ? 'in' : 'out';
+  $('fKind').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===kind));
+  $('fAmt').value = r.inc || r.out || '';
+  $('fObs').value = r.obs || '';
+  selfHint();
+  document.querySelector('nav button[data-p="p-add"]').click();
+  window.scrollTo(0,0);
+}
+function endEdit(){
+  editId = null; setEditUI(false);
+  $('fAmt').value=''; $('fObs').value='';
+}
+$('cancelEditBtn').onclick = endEdit;
+$('delBtn').onclick = async () => {
+  if (editId===null) return;
+  if (!confirm(T('حذف هذه العملية نهائياً؟'))) return;
+  const dp = pairOf(ROWS.find(x=>x.id===editId));
+  await delRow(editId); if(dp) await delRow(dp.id);
+  endEdit(); await reload(); autoBackup(); renderAll();
+  $('saveNote').textContent=T(T('تم الحذف')); setTimeout(()=>$('saveNote').textContent='',1800);
+};
 $('saveBtn').onclick = async () => {
   const amt = parseFloat($('fAmt').value);
-  if (!amt) { $('saveNote').textContent='اكتب المبلغ'; return; }
+  if (!amt) { $('saveNote').textContent=T(T('اكتب المبلغ')); return; }
   const base = {day:$('fDay').value, src, op:$('fOp').value, prec:$('fPrec').value==='__new'?'':$('fPrec').value, inc:kind==='in'?amt:0, out:kind==='out'?amt:0, obs:$('fObs').value.trim()};
-  await addRow(base);
+  if (editId!==null){
+    base.id = editId;
+    const old = ROWS.find(x=>x.id===editId), op_ = pairOf(old);
+    await putRow(base);
+    if (base.src==='BANK' && base.op==='Withdraw'){
+      const pr = {day:base.day,src:'BANK',op:'POCKET',prec:'SELF',inc:0,out:amt,obs:'',link:base.id};
+      if (op_) await putRow({...pr,id:op_.id}); else await addRow(pr);
+    } else if (op_) await delRow(op_.id);
+    endEdit(); await reload(); autoBackup(); renderAll();
+    $('saveNote').textContent=T(T('تم حفظ التعديل')); setTimeout(()=>$('saveNote').textContent='',1800);
+    return;
+  }
+  const newId = await addRow(base);
   if (src==='BANK' && base.op==='Withdraw'){
-    await addRow({day:base.day,src:'BANK',op:'POCKET',prec:'SELF',inc:0,out:amt,obs:''});
+    await addRow({day:base.day,src:'BANK',op:'POCKET',prec:'SELF',inc:0,out:amt,obs:'',link:newId});
   }
   await reload(); autoBackup(); $('fAmt').value=''; $('fObs').value='';
-  $('saveNote').textContent='تم الحفظ'; setTimeout(()=>$('saveNote').textContent='',1800);
-  renderRecent(); selfHint();
+  $('saveNote').textContent=T(T('تم الحفظ')); setTimeout(()=>$('saveNote').textContent='',1800);
+  renderRecent(); renderSet(); selfHint();
 };
+let showAll=false;
+$('allBtn').onclick=()=>{showAll=!showAll; renderRecent();};
 function renderRecent(){
-  const last = ROWS.slice().sort((a,b)=>b.id-a.id).slice(0,6);
-  $('recent').innerHTML = last.map(r=>`<div class="item"><div>${r.op} · ${r.prec||'-'}<small>${r.day}${r.obs?' · '+r.obs:''}</small></div><div class="num ${r.inc?'pos':''}">${fmt(r.inc||r.out)}</div></div>`).join('');
+  const last = ROWS.slice().sort((a,b)=>b.id-a.id).slice(0,showAll?ROWS.length:6);
+  $('recent').innerHTML = last.map(r=>`<div class="item" onclick="startEdit(${r.id})"><div>${r.op} · ${r.prec||'-'}<small>${r.day}${r.obs?' · '+r.obs:''}</small></div><div class="num ${r.inc?'pos':''}">${fmt(r.inc||r.out)}</div></div>`).join('');
 }
 
 function monthsList(){
   const s=new Set(); ROWS.forEach(r=>{ if(r.day) s.add(r.day.slice(0,7)); });
   return [...s].sort().reverse();
 }
+function renderMonthly(m){
+  const sum=(mm,f)=>ROWS.filter(r=>r.day&&r.day.startsWith(mm)&&f(r)).reduce((a,r)=>a+(r.out||r.inc||0),0);
+  $('mTable').innerHTML = monthsList().map(mm=>`<tr data-m="${mm}" style="${mm===m?'font-weight:700':''}"><td>${mm}</td><td>${fmt(ROWS.filter(r=>r.day&&r.day.startsWith(mm)&&r.src==='COUNT'&&!NONEXP.includes(r.op)).reduce((a,r)=>a+(r.out||0),0))}</td><td>${fmt(sum(mm,r=>r.op==='Salary'))}</td><td>${fmt(sum(mm,r=>r.op==='Lent'&&!r.inc))}</td></tr>`).join('');
+  $('mTable').querySelectorAll('tr').forEach(t=>t.onclick=()=>{$('mSel').value=t.dataset.m; renderSummary();});
+  $('mOps').innerHTML = ROWS.filter(r=>r.day&&r.day.startsWith(m)).sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id).map(r=>`<div class="item" onclick="startEdit(${r.id})"><div>${r.op} · ${r.prec||'-'}<small>${r.day} · ${r.src}${r.obs?' · '+r.obs:''}</small></div><div class="num ${r.inc?'pos':''}">${fmt(r.inc||r.out)}</div></div>`).join('');
+}
 function renderSummary(){
   const ms=monthsList(), sel=$('mSel'), cur=sel.value||ms[0];
   sel.innerHTML = ms.map(m=>`<option ${m===cur?'selected':''}>${m}</option>`).join('');
   const m = sel.value;
+  renderMonthly(m);
   const exp = ROWS.filter(r=>r.src==='COUNT' && !NONEXP.includes(r.op) && r.day&&r.day.startsWith(m));
   const by={}; let total=0;
   exp.forEach(r=>{ by[r.op]=(by[r.op]||0)+(r.out||0); total+=(r.out||0); });
   $('sTotal').textContent = fmt(total)+' دج';
   const ent = Object.entries(by).filter(e=>e[1]!==0).sort((a,b)=>b[1]-a[1]);
-  $('sCats').innerHTML = ent.length ? ent.map(([k,v])=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${k}</span><span class="num">${fmt(v)}</span></div><div class="bar"><i style="width:${total?Math.max(2,v/total*100):0}%"></i></div></div>`).join('') : '<div class="note">ما في مصروف في هذا الشهر</div>';
+  $('sCats').innerHTML = ent.length ? ent.map(([k,v])=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${k}</span><span class="num">${fmt(v)}</span></div><div class="bar"><i style="width:${total?Math.max(2,v/total*100):0}%"></i></div></div>`).join('') : `<div class="note">${T('ما في مصروف في هذا الشهر')}</div>`;
   const pk = ROWS.filter(r=>r.src==='COUNT'&&r.op==='POCKET'&&r.prec==='Remain'&&r.day&&r.day.startsWith(m)).sort((a,b)=>a.day.localeCompare(b.day));
   const pocket = pk.length ? pk[0].out : 0;
   $('sPocket').textContent = fmt(pocket);
   const diff = pocket-total; $('sDiff').textContent = fmt(diff); $('sDiff').className='num '+(diff<0?'neg':'pos');
+  renderBalances();
   $('sLent').textContent = fmt(ROWS.filter(r=>r.src==='COUNT'&&r.op==='Lent'&&r.day&&r.day.startsWith(m)).reduce((a,r)=>a+(r.out||0),0));
 }
 $('mSel').onchange = renderSummary;
 $('mPrev').onclick = ()=>{const s=$('mSel'); if(s.selectedIndex>0){s.selectedIndex--; renderSummary();}};
 $('mNext').onclick = ()=>{const s=$('mSel'); if(s.selectedIndex<s.options.length-1){s.selectedIndex++; renderSummary();}};
 
-async function renderSet(){
-  $('selfBal').textContent = fmt(selfBalance(await getMeta('selfAdj')))+' دج';
+
+function remainInfo(){
+  const pk = ROWS.filter(r=>r.src==='COUNT'&&r.op==='POCKET'&&r.prec==='Remain'&&r.day).sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id);
+  if(!pk.length) return null;
+  const start = pk[0];
+  const m = start.day.slice(0,7);
+  const spent = ROWS.filter(r=>r.src==='COUNT' && !NONEXP.includes(r.op) && r.day && r.day.startsWith(m) && r.day>=start.day).reduce((a,r)=>a+(r.out||0),0);
+  return {base:start.out||start.inc||0, spent, left:(start.out||start.inc||0)-spent, month:m};
 }
+function bankBalance(adj){
+  const base = adj ? adj.value : 0, after = adj ? adj.afterId : 0;
+  return base + ROWS.filter(r=>r.src==='BANK'&&r.op!=='POCKET'&&r.id>after).reduce((a,r)=>{
+    if(r.op==='Salary') return a+(r.inc||r.out||0);
+    if(r.op==='Withdraw') return a-(r.out||r.inc||0);
+    return a+(r.inc||0)-(r.out||0);
+  },0);
+}
+async function renderBalances(){
+  const ri=remainInfo(), home=selfBalance(await getMeta('selfAdj')), bank=bankBalance(await getMeta('bankAdj'));
+  $('bPocket').textContent = ri ? fmt(ri.left) : '—';
+  $('bHome').textContent = fmt(home);
+  $('bBank').textContent = $('bankBal').textContent = fmt(bank);
+}
+async function renderSet(){
+  await renderBalances();
+  $('selfBal').textContent = fmt(selfBalance(await getMeta('selfAdj')))+' دج';
+  const ri = remainInfo();
+  if (ri){
+    $('remainBal').textContent = fmt(ri.left)+' دج';
+    $('remainBal').className = 'big '+(ri.left<0?'neg':'pos');
+    $('remainNote').textContent = (LANG==='en'?'Pocket '+fmt(ri.base)+' minus spending in '+ri.month+': '+fmt(ri.spent)+' (loans excluded)':'الجيب '+fmt(ri.base)+' ناقص مصروفات '+ri.month+': '+fmt(ri.spent)+' (السلف لا تدخل)');
+  } else {
+    $('remainBal').textContent = '—';
+    $('remainNote').textContent = (LANG==='en'?'Add COUNT > POCKET > Remain with your starting pocket amount':'سجّل عملية COUNT ثم POCKET ثم Remain بمبلغ الجيب أول الشهر');
+  }
+}
+$('bankAdjBtn').onclick = async () => {
+  const v=parseFloat($('bankAdj').value); if(isNaN(v)) return;
+  await setMeta('bankAdj',{value:v,afterId:ROWS.reduce((a,r)=>Math.max(a,r.id),0)});
+  $('bankAdj').value=''; renderSet();
+};
 $('selfAdjBtn').onclick = async () => {
   const v=parseFloat($('selfAdj').value); if(isNaN(v)) return;
   const maxId = ROWS.reduce((a,r)=>Math.max(a,r.id),0);
@@ -228,6 +378,7 @@ $('selfAdjBtn').onclick = async () => {
 };
 const esc = s => '"'+String(s??'').replace(/"/g,'""')+'"';
 $('expBtn').onclick = () => {
+  if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem){ autoBackup(); return; }
   const head='DAY,SOURCE,OPERATION,Precision,INCOME,OUTCOME,OBS.';
   const lines = ROWS.slice().sort((a,b)=>a.day.localeCompare(b.day)).map(r=>[r.day,r.src,r.op,r.prec,r.inc||'',r.out||'',r.obs].map(esc).join(','));
   const blob = new Blob(['\ufeff'+head+'\n'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
@@ -251,19 +402,22 @@ $('impFile').onchange = async e => {
   await new Promise(r=>{const q=tx('rows','readwrite').clear(); q.onsuccess=r;});
   await new Promise(r=>{const tt=db.transaction('rows','readwrite'),s=tt.objectStore('rows');
     rs.forEach(a=>s.add({day:a[0],src:a[1],op:a[2],prec:a[3],inc:parseFloat(a[4])||0,out:parseFloat(a[5])||0,obs:a[6]||''})); tt.oncomplete=r;});
-  await reload(); $('dbNote').textContent='تم الاستيراد: '+rs.length+' سطر'; renderAll(); autoBackup();
+  await reload();
+  const mx = ROWS.reduce((a,r)=>Math.max(a,r.id),0);
+  for (const k of ['selfAdj','bankAdj']){ const a=await getMeta(k); if(a) await setMeta(k,{value:a.value,afterId:mx}); }
+  $('dbNote').textContent='تم الاستيراد: '+rs.length+' سطر'; renderAll(); autoBackup();
 };
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on')); $(b.dataset.p).classList.add('on');
-  $('ttl').textContent = {'p-add':'مصروفاتي','p-sum':'ملخص الشهر','p-set':'الإعدادات'}[b.dataset.p];
+  $('ttl').textContent = T({'p-add':'مصروفاتي','p-sum':'ملخص الشهر','p-set':'الإعدادات'}[b.dataset.p]);
   if(b.dataset.p==='p-sum') renderSummary(); if(b.dataset.p==='p-set') renderSet();
 });
 function renderAll(){ renderRecent(); renderSummary(); renderSet(); }
 
 /* ===== النسخة الاحتياطية التلقائية (Documents/masrofati-backup.csv) ===== */
-const BACKUP_FILE = 'masrofati-backup.csv';
+const BACKUP_FILE = 'masrofaty/masrofaty.csv';
 function buildCSV(){
   const head='DAY,SOURCE,OPERATION,Precision,INCOME,OUTCOME,OBS.';
   const lines = ROWS.slice().sort((a,b)=>(a.day||'').localeCompare(b.day||'')).map(r=>[r.day,r.src,r.op,r.prec,r.inc||'',r.out||'',r.obs].map(esc).join(','));
@@ -292,7 +446,16 @@ if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App){
 (async()=>{
   $('fDay').value = new Date().toISOString().slice(0,10);
   db = await openDB(); await reload();
-  fillOps(); renderAll(); autoBackup();
+  fillOps(); translate(); renderAll(); autoBackup();
+  $('langBtn').textContent = LANG==='en'?'العربية':'English';
+  $('langBtn').onclick = ()=>setLang(LANG==='en'?'ar':'en');
+  if(!LANG){
+    const d=document.createElement('div');
+    d.style.cssText='position:fixed;inset:0;background:#f1f5f4;z-index:20;padding:30vh 24px';
+    d.innerHTML='<button class="btn">العربية</button><button class="btn alt">English</button>';
+    d.children[0].onclick=()=>setLang('ar'); d.children[1].onclick=()=>setLang('en');
+    document.body.appendChild(d);
+  }
 })();
 </script>
 </body></html>
