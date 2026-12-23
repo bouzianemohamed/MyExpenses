@@ -36,13 +36,24 @@ nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e}
 .editbar{background:#fff7e6;border:1px solid #f3d59a;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{padding:7px 4px;border-bottom:1px solid #edf3f2;text-align:start}tr[data-m]{cursor:pointer}
 #drill a{color:#1f8a70;cursor:pointer}
+.fab{position:fixed;inset-inline-end:16px;bottom:74px;width:58px;height:58px;border-radius:50%;border:0;background:#0f766e;color:#fff;font-size:34px;z-index:7;box-shadow:0 3px 8px #0006}
+.pad{display:none;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px;direction:ltr}.pad.on{display:grid}.pad button,.arrows button,.small{padding:11px;border:1px solid #c7d8d5;border-radius:10px;background:#fff;color:#12332f;font-size:17px}
+.arrows{display:flex;gap:8px;direction:ltr}.arrows button{flex:1}
+#drill .crumb a{display:inline-block;padding:8px 14px;margin:3px;border-radius:10px;background:#e2eceb;color:#0f4f49}
+.two i{display:block;height:5px;border-radius:3px;margin-top:3px}.gi{background:#16a34a}.re{background:#dc2626}
+.trend{display:flex;align-items:flex-end;gap:3px;height:110px;direction:ltr}.trend div{flex:1;text-align:center;font-size:10px}.trend i{display:block;background:#dc2626;border-radius:3px}
+.drag{touch-action:none;cursor:grab;font-size:20px;padding:4px 8px}
+html.dark body{background:#0d1716;color:#e3efed}html.dark .card,html.dark nav,html.dark nav button,html.dark input,html.dark select,html.dark .seg button,html.dark .mrow button,html.dark .pad button,html.dark .arrows button,html.dark .small{background:#16241f;color:#e3efed;border-color:#2f4a44}
+html.dark .seg button.on{background:#0f766e}html.dark label,html.dark .note,html.dark small{color:#9dbab4}html.dark .hint,html.dark .editbar,html.dark .btn.alt,html.dark #drill .crumb a{background:#22362f;color:#e3efed}html.dark .row,html.dark .item,html.dark th,html.dark td{border-color:#2a3f39}
 </style>
 </head>
 <body>
 <header id="ttl">مصروفاتي</header>
 
 <div id="p-add" class="page on">
+ <div id="due"></div>
  <div class="card">
+  <div class="arrows"><button id="prevE">&lt;</button><button id="nextE">&gt;</button></div>
   <label>التاريخ</label><input type="date" id="fDay">
   <label>المصدر</label>
   <div class="seg" id="fSrc"><button data-v="COUNT" class="on">الحساب (COUNT)</button><button data-v="BANK">البنك (BANK)</button></div>
@@ -51,13 +62,15 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{pa
   <div id="selfHint" class="hint" style="display:none"></div>
   <label>النوع</label>
   <div class="seg" id="fKind"><button data-v="out" class="on">مصروف</button><button data-v="in">دخل</button></div>
-  <label>المبلغ (دج)</label><input type="number" inputmode="decimal" id="fAmt" placeholder="0">
+  <label>المبلغ (دج)</label><input type="text" id="fAmt" placeholder="0" readonly inputmode="none" style="direction:ltr">
+  <div class="pad" id="pad"></div>
   <label>ملاحظة (اختياري)</label><input type="text" id="fObs">
   <div id="fromBox" style="display:none"><label>المال من / إلى</label><select id="fFrom"><option value="box">الحصالة (نقدًا)</option><option value="bank">حساب البنك</option></select></div>
   <div id="editBar" class="editbar" style="display:none">أنت تعدّل عملية مسجّلة</div>
   <button class="btn" id="saveBtn">حفظ</button>
   <button class="btn del" id="delBtn" style="display:none">حذف هذه العملية</button>
   <button class="btn alt" id="cancelEditBtn" style="display:none">إلغاء التعديل</button>
+  <button class="btn alt" id="recBtn">حفظ كعملية متكررة شهريًا</button>
   <div class="note" id="saveNote"></div>
  </div>
  <div class="card"><b>آخر ما سجّلته</b> <span class="note">(اضغط على عملية لتعديلها أو حذفها)</span><div id="recent"></div><button class="btn alt" id="allBtn">عرض كل العمليات</button></div>
@@ -72,7 +85,14 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{pa
  <div id="drill"></div>
 </div>
 
+<div id="p-find" class="page"><div class="card">
+  <input id="qText" placeholder="ابحث في الملاحظات"><label>المصدر</label><select id="qSrc"><option value="">الكل</option><option>BANK</option><option>COUNT</option></select>
+  <label>العملية</label><select id="qOp"></select></div><div class="card" id="qOut"></div></div>
+
 <div id="p-set" class="page">
+ <div class="card"><b>المظهر</b><select id="theme"><option value="auto">حسب الهاتف</option><option value="light">نهاري</option><option value="dark">ليلي</option></select>
+  <label>حجم الخط</label><div class="arrows"><button id="fMinus">A−</button><button id="fPlus">A+</button></div></div>
+ <div class="card"><b>العمليات المتكررة</b><div id="recList"></div></div>
  <div class="card">
   <b>الباقي في الجيب (Remain)</b>
   <div class="big" id="remainBal">0</div>
@@ -109,8 +129,10 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{pa
 <nav>
  <button data-p="p-add" class="on">إدخال</button>
  <button data-p="p-sum">الملخص</button>
+ <button data-p="p-find">بحث</button>
  <button data-p="p-set">الإعدادات</button>
 </nav>
+<button class="fab" id="fab">+</button>
 
 <!-- PART2_SCRIPT_GOES_HERE -->
 <script>
@@ -147,7 +169,7 @@ const SEED = [];
 const NONEXP = ['POCKET','Lent','Withdraw','Salary','Saving','Investment'];
 const $ = id => document.getElementById(id);
 
-const EN={'المال من / إلى':'Money from / to','الحصالة (نقدًا)':'Money box (cash)','حساب البنك':'Bank account','كل السنوات':'All years','الدخل':'Income','الحاصل':'Result','أين الحاصل':'Where it went','المدخرات':'Savings','الحصالة':'Money box','الممتلكات':'Assets','البنك والجيب':'Bank and pocket','المصروف مقارنة بـ':'Spending vs','متوسط المصروف اليومي':'Daily average','السنوات':'Years','الأشهر':'Months','الأيام':'Days','أكبر أبواب المصروف':'Top spending','السلف حسب الشخص':'Loans by person','منذ':'since','أعطيت':'lent','رجع':'returned','الشراء':'bought','البيع':'sold','الفرق':'difference','رصيد الجيب أول الشهر':'Pocket at start of month','المضاف إلى الجيب':'Added to pocket','مصروف الجيب':'Pocket spending','الباقي آخر الشهر':'Left at end of month','المبلغ الموجود فعلاً في الجيب':'Actual cash in pocket','معادلة الرصيد (LOST)':'Balance it (LOST)','الباقي في الحصالة':'Left in money box','رصيد SELF (مدخرات الحصالة)':'Money box savings (SELF)','الرصيد الحقيقي في الحصالة':'Actual cash in money box','الجدول الشهري':'Monthly table','الشهر':'Month','المصروف':'Spending','الراتب':'Salary','السلف':'Lent','عمليات الشهر':'Month entries','مصروفاتي':'My Expenses','ملخص الشهر':'Monthly summary','الإعدادات':'Settings','التاريخ':'Date','المصدر':'Source','الحساب (COUNT)':'Account (COUNT)','البنك (BANK)':'Bank (BANK)','العملية':'Operation','التفصيل':'Detail','النوع':'Type','مصروف':'Expense','دخل':'Income','المبلغ (دج)':'Amount (DZD)','ملاحظة (اختياري)':'Note (optional)','أنت تعدّل عملية مسجّلة':'Editing a saved entry','حفظ':'Save','حفظ التعديل':'Save changes','حذف هذه العملية':'Delete this entry','إلغاء التعديل':'Cancel edit','آخر ما سجّلته':'Latest entries','(اضغط على عملية لتعديلها أو حذفها)':'(tap an entry to edit or delete it)','عرض كل العمليات':'Show all entries','مستهلكات الشهر':'Month spending','الأرصدة الحالية':'Current balances','الباقي في الجيب':'Left in pocket','الباقي في الحصالة':'Left in money box','الباقي في البنك':'Left in bank','الجيب (Remain) أول الشهر':'Pocket at start of month','الفرق: الجيب ناقص المستهلكات':'Pocket minus spending','السلف (Lent) هذا الشهر':'Lent this month','ما في مصروف في هذا الشهر':'No spending this month','الباقي في الجيب (Remain)':'Left in pocket (Remain)','رصيد SELF (مدخرات الحصالة)':'Money box savings (SELF)','رصيد البنك':'Bank balance','تعديل يدوي للرصيد':'Set balance manually','الرصيد الحقيقي في الحصالة':'Actual cash in money box','الرصيد الحقيقي في البنك':'Actual bank balance','اللغة':'Language','نقل البيانات':'Data','تصدير CSV':'Export CSV','استيراد CSV':'Import CSV','نسخة تلقائية في Documents/masrofaty':'Auto backup in Documents/masrofaty','إدخال':'Add','الملخص':'Summary','اكتب المبلغ':'Enter an amount','تم الحفظ':'Saved','تم الحذف':'Deleted','تم حفظ التعديل':'Changes saved','حذف هذه العملية نهائياً؟':'Delete this entry permanently?','اكتب التفصيل الجديد':'New detail','+ تفصيل جديد…':'+ New detail…'};
+const EN={'بحث':'Search','ابحث في الملاحظات':'Search notes','الكل':'All','المظهر':'Appearance','حسب الهاتف':'Follow phone','نهاري':'Light','ليلي':'Dark','حجم الخط':'Text size','العمليات المتكررة':'Recurring entries','حفظ كعملية متكررة شهريًا':'Save as monthly recurring','— الاستهلاك':'— Consumption','— الممتلكات':'— Assets','الجيب':'Pocket','البنك':'Bank','توزيع المصروف':'Spending shares','اتجاه المصروف (12 شهرًا)':'Spending trend (12 months)','عدد العمليات':'Entries','مجموع المصروف':'Total out','مجموع الدخل':'Total in','مستحقة':'Due','مراجعة وتأكيد':'Review and confirm','حذف العملية المتكررة؟':'Delete this recurring entry?','أضيفت إلى المتكررة، احفظها أيضًا إن لم تكن مسجّلة':'Added to recurring. Also save it if not yet recorded','المال من / إلى':'Money from / to','الحصالة (نقدًا)':'Money box (cash)','حساب البنك':'Bank account','كل السنوات':'All years','الدخل':'Income','الحاصل':'Result','أين الحاصل':'Where it went','المدخرات':'Savings','الحصالة':'Money box','الممتلكات':'Assets','البنك والجيب':'Bank and pocket','المصروف مقارنة بـ':'Spending vs','متوسط المصروف اليومي':'Daily average','السنوات':'Years','الأشهر':'Months','الأيام':'Days','أكبر أبواب المصروف':'Top spending','السلف حسب الشخص':'Loans by person','منذ':'since','أعطيت':'lent','رجع':'returned','الشراء':'bought','البيع':'sold','الفرق':'difference','رصيد الجيب أول الشهر':'Pocket at start of month','المضاف إلى الجيب':'Added to pocket','مصروف الجيب':'Pocket spending','الباقي آخر الشهر':'Left at end of month','المبلغ الموجود فعلاً في الجيب':'Actual cash in pocket','معادلة الرصيد (LOST)':'Balance it (LOST)','الباقي في الحصالة':'Left in money box','رصيد SELF (مدخرات الحصالة)':'Money box savings (SELF)','الرصيد الحقيقي في الحصالة':'Actual cash in money box','الجدول الشهري':'Monthly table','الشهر':'Month','المصروف':'Spending','الراتب':'Salary','السلف':'Lent','عمليات الشهر':'Month entries','مصروفاتي':'My Expenses','ملخص الشهر':'Monthly summary','الإعدادات':'Settings','التاريخ':'Date','المصدر':'Source','الحساب (COUNT)':'Account (COUNT)','البنك (BANK)':'Bank (BANK)','العملية':'Operation','التفصيل':'Detail','النوع':'Type','مصروف':'Expense','دخل':'Income','المبلغ (دج)':'Amount (DZD)','ملاحظة (اختياري)':'Note (optional)','أنت تعدّل عملية مسجّلة':'Editing a saved entry','حفظ':'Save','حفظ التعديل':'Save changes','حذف هذه العملية':'Delete this entry','إلغاء التعديل':'Cancel edit','آخر ما سجّلته':'Latest entries','(اضغط على عملية لتعديلها أو حذفها)':'(tap an entry to edit or delete it)','عرض كل العمليات':'Show all entries','مستهلكات الشهر':'Month spending','الأرصدة الحالية':'Current balances','الباقي في الجيب':'Left in pocket','الباقي في الحصالة':'Left in money box','الباقي في البنك':'Left in bank','الجيب (Remain) أول الشهر':'Pocket at start of month','الفرق: الجيب ناقص المستهلكات':'Pocket minus spending','السلف (Lent) هذا الشهر':'Lent this month','ما في مصروف في هذا الشهر':'No spending this month','الباقي في الجيب (Remain)':'Left in pocket (Remain)','رصيد SELF (مدخرات الحصالة)':'Money box savings (SELF)','رصيد البنك':'Bank balance','تعديل يدوي للرصيد':'Set balance manually','الرصيد الحقيقي في الحصالة':'Actual cash in money box','الرصيد الحقيقي في البنك':'Actual bank balance','اللغة':'Language','نقل البيانات':'Data','تصدير CSV':'Export CSV','استيراد CSV':'Import CSV','نسخة تلقائية في Documents/masrofaty':'Auto backup in Documents/masrofaty','إدخال':'Add','الملخص':'Summary','اكتب المبلغ':'Enter an amount','تم الحفظ':'Saved','تم الحذف':'Deleted','تم حفظ التعديل':'Changes saved','حذف هذه العملية نهائياً؟':'Delete this entry permanently?','اكتب التفصيل الجديد':'New detail','+ تفصيل جديد…':'+ New detail…'};
 let LANG=null; try{LANG=localStorage.getItem('lang');}catch(e){}
 const T = a => LANG==='en' ? (EN[a]||a) : a;
 function translate(){
@@ -169,7 +191,7 @@ function openDB(){return new Promise((res,rej)=>{
 });}
 const tx = (st,mode='readonly') => db.transaction(st,mode).objectStore(st);
 const getAll = () => new Promise(r=>{const q=tx('rows').getAll(); q.onsuccess=()=>r(q.result);});
-const addRow = o => new Promise(r=>{const q=tx('rows','readwrite').add(o); q.onsuccess=()=>r(q.result);});
+const addRow = o => new Promise(r=>{o.seq=o.seq||Date.now();const q=tx('rows','readwrite').add(o); q.onsuccess=()=>r(q.result);});
 const putRow = o => new Promise(r=>{const q=tx('rows','readwrite').put(o); q.onsuccess=()=>r(q.result);});
 const delRow = id => new Promise(r=>{const q=tx('rows','readwrite').delete(id); q.onsuccess=()=>r();});
 const getMeta = k => new Promise(r=>{const q=tx('meta').get(k); q.onsuccess=()=>r(q.result);});
@@ -215,11 +237,11 @@ $('fOp').onchange = fillPrec;
 seg('fSrc', v=>{src=v; fillOps();});
 seg('fKind', v=>{kind=v;});
 
-const boxSign = w => !w ? 0 : (w.src==='BANK'&&w.op==='Saving') ? (w.inc>0?1:-1) : (w.src==='BANK'&&w.op==='Withdraw') ? (w.inc>0?-1:1) : (w.src==='COUNT'&&w.op==='POCKET'&&w.prec==='Expenses') ? -1 : 0;
+const boxSign = w => !w ? 0 : (w.src==='BANK'&&w.op==='Saving') ? ((w.out||0)-(w.inc||0)<0?1:-1) : (w.src==='BANK'&&w.op==='Withdraw') ? (w.inc>0?-1:1) : (w.src==='COUNT'&&w.op==='POCKET'&&w.prec==='Expenses') ? -1 : 0;
 function pairOf(w){
   const sg = boxSign(w); if(!sg) return null;
   const c = ROWS.filter(r=>r.src==='BANK'&&r.op==='POCKET'&&r.prec==='SELF');
-  return c.find(r=>r.link===w.id) || c.find(r=>!r.link&&Math.abs(r.id-w.id)===1&&r.day===w.day&&r.out===sg*Math.abs(w.out||w.inc)) || null;
+  return c.find(r=>r.link===w.id) || c.find(r=>!r.link&&(w.op!=='Saving'||Math.abs(r.id-w.id)===1)&&r.day===w.day&&r.out===sg*Math.abs(w.out||w.inc)) || null;
 }
 let editId = null;
 function setEditUI(on){
@@ -241,7 +263,8 @@ function startEdit(id){
   $('fPrec').value = r.prec || '';
   kind = r.inc ? 'in' : 'out';
   $('fKind').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===kind));
-  if ((r.out<0 && ['Lent','Saving','Investment'].includes(r.op)) || (r.inc<0 && r.op==='Withdraw')){ kind = r.op==='Withdraw'?'out':'in'; $('fKind').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===kind)); }
+  kind = r.op==='Withdraw' ? (r.inc>0?'in':'out') : (r.inc || (r.out<0&&['Lent','Saving','Investment'].includes(r.op))) ? 'in':'out';
+  $('fKind').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.v===kind));
   $('fFrom').value = r.op==='Saving' && !pairOf(r) ? 'bank' : 'box';
   $('fAmt').value = Math.abs(r.inc || r.out) || '';
   $('fObs').value = r.obs || '';
@@ -263,18 +286,18 @@ $('delBtn').onclick = async () => {
   $('saveNote').textContent=T(T('تم الحذف')); setTimeout(()=>$('saveNote').textContent='',1800);
 };
 $('saveBtn').onclick = async () => {
-  let amt = Math.abs(parseFloat($('fAmt').value));
+  let amt = Math.abs(calc($('fAmt').value));
   if (!amt) { $('saveNote').textContent=T(T('اكتب المبلغ')); return; }
   const prev = ROWS.find(x=>x.id===editId);
   if (prev && prev.op!=='Withdraw' && (prev.out<0||prev.inc<0) && kind===(prev.inc?'in':'out')) amt = -amt;
-  const base = {day:$('fDay').value, src, op:$('fOp').value, prec:$('fPrec').value==='__new'?'':$('fPrec').value, inc:kind==='in'?amt:0, out:kind==='out'?amt:0, obs:$('fObs').value.trim()};
+  const base = {day:$('fDay').value, src, op:$('fOp').value, prec:$('fPrec').value==='__new'?'':$('fPrec').value, ...amounts(src,$('fOp').value,kind,amt), obs:$('fObs').value.trim()};
   if (editId!==null){
-    base.id = editId;
+    base.id = editId; base.seq = prev && prev.seq;
     const old = ROWS.find(x=>x.id===editId), op_ = pairOf(old);
     await putRow(base);
     if (boxSign(base) && !(base.op==='Saving' && $('fFrom').value==='bank')){
       const pr = {day:base.day,src:'BANK',op:'POCKET',prec:'SELF',inc:0,out:boxSign(base)*Math.abs(amt),obs:'',link:base.id};
-      if (op_) await putRow({...pr,id:op_.id}); else await addRow(pr);
+      if (op_) await putRow({...pr,id:op_.id,seq:op_.seq}); else await addRow(pr);
     } else if (op_) await delRow(op_.id);
     endEdit(); await reload(); autoBackup(); renderAll();
     $('saveNote').textContent=T(T('تم حفظ التعديل')); setTimeout(()=>$('saveNote').textContent='',1800);
@@ -284,7 +307,7 @@ $('saveBtn').onclick = async () => {
   if (boxSign(base) && !(base.op==='Saving' && $('fFrom').value==='bank')){
     await addRow({day:base.day,src:'BANK',op:'POCKET',prec:'SELF',inc:0,out:boxSign(base)*Math.abs(amt),obs:'',link:newId});
   }
-  await reload(); autoBackup(); $('fAmt').value=''; $('fObs').value='';
+  await reload(); autoBackup(); await doneDue(); $('pad').classList.remove('on'); $('fAmt').value=''; $('fObs').value='';
   $('saveNote').textContent=T(T('تم الحفظ')); setTimeout(()=>$('saveNote').textContent='',1800);
   renderRecent(); renderSet(); selfHint();
 };
@@ -298,16 +321,16 @@ function renderRecent(){
 let path=[];
 const h=v=>String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const val=r=>(r.out||0)-(r.inc||0);
-const isExp=r=>!NONEXP.includes(r.op);
 function totals(R){
-  const t={inc:0,exp:0,sav:0,box:0,lent:0,inv:0};
-  for(const r of R){
+  const t={inc:0,exp:0,sav:0,box:0,lent:0,inv:0,pk:0};
+  for(const r of R){ const v=val(r);
+    if(r.src==='COUNT') t.pk += r.op==='POCKET' ? (r.prec==='Remain'?0:(r.out||r.inc||0)) : isExp(r)?-v:0;
     if(r.op==='Salary') t.inc+=r.inc||r.out||0;
-    else if(r.op==='Saving') t.sav+=val(r);
-    else if(r.op==='Investment') t.inv+=val(r);
-    else if(r.op==='Lent') t.lent+=val(r);
-    else if(r.op==='POCKET'){ if(r.src==='BANK'&&r.prec==='SELF') t.box+=r.out||0; }
-    else if(isExp(r)) t.exp+=val(r);
+    else if(r.op==='Saving') t.sav+=v;
+    else if(r.op==='Investment'){ if(v>0){t.inv+=v;t.exp+=v;} else t.inc-=v; }
+    else if(isExp(r)) t.exp+=v;
+    else if(r.op==='Lent') t.lent+=v;
+    else if(r.op==='POCKET'&&r.src==='BANK'&&r.prec==='SELF') t.box+=r.out||0;
   }
   return t;
 }
@@ -317,28 +340,32 @@ function go(k){ path=k?[k.slice(0,4),k.slice(0,7),k].slice(0,k.length===4?1:k.le
 function renderSummary(){
   const key=path[path.length-1]||'';
   const all=ROWS.filter(r=>r.day), R=all.filter(r=>r.day.startsWith(key)), t=totals(R), res=t.inc-t.exp;
-  let out=`<div class="card"><a onclick="go('')">${T('كل السنوات')}</a>${path.map(k=>` ‹ <a onclick="go('${k}')">${h(label(k))}</a>`).join('')}</div>`;
+  let out=`<div class="card crumb"><a onclick="go('')">${T('كل السنوات')}</a>${path.map(k=>` ‹ <a onclick="go('${k}')">${h(label(k))}</a>`).join('')}</div>`;
   if(key.length<10){
-    out+=`<div class="card">${line('الدخل',t.inc)}${line('المصروف',t.exp)}<b>${line('الحاصل',res,res<0?'neg':'pos')}</b>
-    <div class="note">${T('أين الحاصل')}</div>${line('المدخرات',t.sav)}${line('الحصالة',t.box)}${line('السلف',t.lent)}${line('الممتلكات',t.inv)}${line('البنك والجيب',res-t.sav-t.box-t.lent-t.inv)}`;
+    out+=`<div class="card">${line('الدخل',t.inc)}${line('المصروف',t.exp)}${line('— الاستهلاك',t.exp-t.inv)}${line('— الممتلكات',t.inv)}<b>${line('الحاصل',res,res<0?'neg':'pos')}</b>
+    <div class="note">${T('أين الحاصل')}</div>${line('المدخرات',t.sav)}${line('الحصالة',t.box)}${line('السلف',t.lent)}${line('الجيب',t.pk)}${line('البنك',res-t.sav-t.box-t.lent-t.pk)}`;
     if(key){
       const keys=[...new Set(all.map(r=>r.day.slice(0,key.length)))].sort(), prev=keys[keys.indexOf(key)-1];
       if(prev){ const pe=totals(all.filter(r=>r.day.startsWith(prev))).exp; if(pe>0) out+=`<div class="note">${T('المصروف مقارنة بـ')} ${h(label(prev))}: ${t.exp>=pe?'+':''}${Math.round((t.exp-pe)/pe*100)}%</div>`; }
     }
     if(key.length===7){
       const p=pocketMonth(key), days=new Set(R.filter(isExp).map(r=>r.day)).size;
-      out+=line('متوسط المصروف اليومي',days?t.exp/days:0);
+      out+=line('متوسط المصروف اليومي',days?(t.exp-t.inv)/days:0);
       if(p&&p.month===key) out+=line('رصيد الجيب أول الشهر',p.open)+line('المضاف إلى الجيب',p.added)+line('الباقي آخر الشهر',p.left);
     }
     out+='</div>';
     const len=key.length===0?4:key.length===4?7:10, g={};
     R.forEach(r=>(g[r.day.slice(0,len)]=g[r.day.slice(0,len)]||[]).push(r));
-    const list=Object.keys(g).sort().reverse().map(k=>[k,totals(g[k])]), max=Math.max(1,...list.map(x=>x[1].exp));
-    out+=`<div class="card"><b>${T(len===4?'السنوات':len===7?'الأشهر':'الأيام')}</b>`+list.map(([k,x])=>`<div class="item" onclick="go('${k}')"><div style="flex:1">${h(label(k))}<small>${T('المصروف')} ${fmt(Math.round(x.exp))}${len<10?' · '+T('الحاصل')+' '+fmt(Math.round(x.inc-x.exp)):''}</small><div style="height:5px;border-radius:3px;background:#1f8a70;width:${Math.max(0,x.exp/max*100)}%"></div></div></div>`).join('')+'</div>';
+    const list=Object.keys(g).sort().reverse().map(k=>[k,totals(g[k])]), max=Math.max(1,...list.map(x=>Math.max(x[1].exp,x[1].inc)));
+    out+=`<div class="card"><b>${T(len===4?'السنوات':len===7?'الأشهر':'الأيام')}</b>`+list.map(([k,x])=>`<div class="item" onclick="go('${k}')"><div style="flex:1">${h(label(k))}<small>${T('المصروف')} ${fmt(Math.round(x.exp))}${len<10?' · '+T('الحاصل')+' '+fmt(Math.round(x.inc-x.exp)):''}</small><div class="two"><i class="gi" style="width:${Math.max(0,x.inc/max*100)}%"></i><i class="re" style="width:${Math.max(0,x.exp/max*100)}%"></i></div></div></div>`).join('')+'</div>';
     const c={}; R.filter(isExp).forEach(r=>c[r.op]=(c[r.op]||0)+val(r));
-    out+=`<div class="card"><b>${T('أكبر أبواب المصروف')}</b>${Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,5).map(([k,v])=>line(h(k),v)).join('')}</div>`;
+    const tot=Object.values(c).reduce((x,y)=>x+Math.max(0,y),0)||1;
+    out+=`<div class="card"><b>${T('توزيع المصروف')}</b>${Object.entries(c).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`${line(h(k)+' · '+Math.round(v/tot*100)+'%',v)}<div class="two"><i class="re" style="width:${Math.max(0,v/tot*100)}%"></i></div>`).join('')}</div>`;
+    if(key.length<7){ const g2={}; all.filter(r=>!key||r.day<=key+'~').forEach(r=>(g2[r.day.slice(0,7)]=g2[r.day.slice(0,7)]||[]).push(r));
+      const m=Object.keys(g2).sort().slice(-12).map(k=>[k,totals(g2[k]).exp]), mx=Math.max(1,...m.map(x=>x[1]));
+      out+=`<div class="card"><b>${T('اتجاه المصروف (12 شهرًا)')}</b><div class="trend">${m.map(([k,v])=>`<div><i style="height:${Math.max(0,v/mx*90)}px"></i>${k.slice(5)}</div>`).join('')}</div></div>`; }
   } else {
-    out+=`<div class="card">${line('المصروف',t.exp)}<table><tr><th>${T('العملية')}</th><th>${T('التفصيل')}</th><th>${T('المبلغ')}</th></tr>${R.map(r=>`<tr onclick="startEdit(${r.id})"><td>${h(r.op)}<br><small>${h(r.src)}</small></td><td>${h(r.prec)}<br><small>${h(r.obs)}</small></td><td class="num ${r.inc?'pos':''}">${fmt(r.inc||r.out)}</td></tr>`).join('')}</table></div>`;
+    out+=`<div class="card">${line('المصروف',t.exp)}<table>${R.slice().sort(cmp).map(r=>`<tr data-id="${r.id}" data-src="${r.src}" onclick="startEdit(${r.id})"><td class="drag" onclick="event.stopPropagation()">☰</td><td>${h(r.op)}<br><small>${h(r.src)}</small></td><td>${h(r.prec)}<br><small>${h(r.obs)}</small></td><td class="num ${r.inc>0?'pos':''}">${fmt(r.inc||r.out)}</td></tr>`).join('')}</table></div>`;
   }
   if(!key) out+=extras(all);
   $('drill').innerHTML=out;
@@ -360,7 +387,7 @@ function pocketMonth(month){
     const rec=R.filter(r=>r.op==='POCKET'&&r.prec==='Remain'&&(r.out||r.inc)>0).sort((a,b)=>a.day.localeCompare(b.day)||a.id-b.id)[0];
     const open = rec ? (rec.out||rec.inc) : close;
     const added = R.filter(r=>r.op==='POCKET'&&r.prec!=='Remain').reduce((a,r)=>a+(r.out||r.inc||0),0);
-    const spent = R.filter(r=>!NONEXP.includes(r.op)).reduce((a,r)=>a+(r.out||0)-(r.inc||0),0);
+    const spent = R.filter(isExp).reduce((a,r)=>a+(r.out||0)-(r.inc||0),0);
     close = Math.round((open+added-spent)*100)/100;
     res={month:k,open,added,spent,left:close};
   }
@@ -441,8 +468,9 @@ $('impFile').onchange = async e => {
   if(!confirm('سيُستبدل كل ما في التطبيق بـ '+rs.length+' سطر. متأكد؟')) return;
   await new Promise(r=>{const q=tx('rows','readwrite').clear(); q.onsuccess=r;});
   await new Promise(r=>{const tt=db.transaction('rows','readwrite'),s=tt.objectStore('rows');
-    rs.forEach(a=>s.add({day:isoDate(a[0]),src:a[1],op:a[2],prec:a[3],inc:num(a[4]),out:num(a[5]),obs:a[6]||''})); tt.oncomplete=r;});
-  await reload();
+    const rank=[]; rs.map((a,i)=>({i,day:isoDate(a[0]),src:a[1],n:parseInt(a[7])||i})).sort(cmp2).forEach((x,k)=>rank[x.i]=k+1);
+    rs.forEach((a,i)=>s.add({seq:rank[i],day:isoDate(a[0]),src:a[1],op:a[2],prec:a[3],inc:num(a[4]),out:num(a[5]),obs:a[6]||''})); tt.oncomplete=r;});
+  await reload(); await normalize();
   const mx = ROWS.reduce((a,r)=>Math.max(a,r.id),0);
   for (const k of ['selfAdj','bankAdj']){ const a=await getMeta(k); if(a) await setMeta(k,{value:a.value,afterId:mx}); }
   $('dbNote').textContent='تم الاستيراد: '+rs.length+' سطر'; renderAll(); autoBackup();
@@ -451,16 +479,16 @@ $('impFile').onchange = async e => {
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on')); $(b.dataset.p).classList.add('on');
-  $('ttl').textContent = T({'p-add':'مصروفاتي','p-sum':'ملخص الشهر','p-set':'الإعدادات'}[b.dataset.p]);
-  if(b.dataset.p==='p-sum') renderSummary(); if(b.dataset.p==='p-set') renderSet();
+  $('ttl').textContent = T({'p-add':'مصروفاتي','p-sum':'ملخص الشهر','p-find':'بحث','p-set':'الإعدادات'}[b.dataset.p]);
+  if(b.dataset.p==='p-sum') renderSummary(); if(b.dataset.p==='p-set') renderSet(); if(b.dataset.p==='p-find') renderFind();
 });
 function renderAll(){ renderRecent(); renderSummary(); renderSet(); }
 
 /* ===== النسخة الاحتياطية التلقائية (Documents/masrofati-backup.csv) ===== */
 const BACKUP_FILE = 'masrofaty/masrofaty.csv';
 function buildCSV(){
-  const head='DAY,SOURCE,OPERATION,Precision,INCOME,OUTCOME,OBS.';
-  const lines = ROWS.slice().sort((a,b)=>(a.day||'').localeCompare(b.day||'')).map(r=>[r.day,r.src,r.op,r.prec,r.inc||'',r.out||'',r.obs].map(esc).join(','));
+  const head='DAY,SOURCE,OPERATION,Precision,INCOME,OUTCOME,OBS.,N';
+  const lines = ROWS.slice().sort(cmp).map((r,i)=>[r.day,r.src,r.op,r.prec,r.inc||'',r.out||'',r.obs,i+1].map(esc).join(','));
   return '\ufeff'+head+'\n'+lines.join('\n');
 }
 let backupBusy=false, backupAgain=false;
@@ -483,13 +511,84 @@ if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App){
   Capacitor.Plugins.App.addListener('pause', autoBackup);
 }
 
+
+const isExp=r=>!NONEXP.includes(r.op)||(r.src==='COUNT'&&r.op==='Lent');
+const bk=r=>r.src==='BANK'?0:1;
+const cmp=(a,b)=>(a.day||'').localeCompare(b.day||'')||bk(a)-bk(b)||(a.seq??a.id)-(b.seq??b.id);
+const cmp2=(a,b)=>a.day.localeCompare(b.day)||bk(a)-bk(b)||a.n-b.n;
+const calc=v=>Math.round(((String(v).match(/[+-]?[\d.]+/g)||[]).reduce((a,t)=>a+(parseFloat(t)||0),0))*100)/100;
+function amounts(sr,op,k,a){
+  if(op==='Withdraw') return {inc:k==='out'?-a:a,out:0};
+  if(k==='in'&&sr==='BANK'&&['Lent','Saving','Investment'].includes(op)) return {inc:0,out:-a};
+  return {inc:k==='in'?a:0,out:k==='out'?a:0};
+}
+async function normalize(){
+  let n=0;
+  for(const r of ROWS){
+    if(r.op==='Withdraw'&&r.out>0&&!r.inc){ r.inc=-r.out; r.out=0; }
+    else if(r.src==='BANK'&&['Lent','Saving','Investment'].includes(r.op)&&r.inc>0&&!r.out){ r.out=-r.inc; r.inc=0; }
+    else continue;
+    await putRow(r); n++;
+  }
+  if(n) await reload();
+}
+const store=(k,v)=>{try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;}};
+function initExtras(){
+  '1 2 3 4 5 6 7 8 9 0 . + - = ⌫'.split(' ').forEach(k=>{const b=document.createElement('button'); b.textContent=k;
+    b.onclick=()=>{const f=$('fAmt'); if(k==='='){ f.value=Math.abs(calc(f.value))||''; $('pad').classList.remove('on'); } else f.value=k==='⌫'?f.value.slice(0,-1):f.value+k;}; $('pad').appendChild(b);});
+  $('fAmt').onclick=()=>$('pad').classList.toggle('on');
+  const step=d=>{const L=ROWS.slice().sort(cmp); let i=editId===null?L.length:L.findIndex(r=>r.id===editId); i+=d; if(i<0) return; if(i>=L.length) return endEdit(); startEdit(L[i].id);};
+  $('prevE').onclick=()=>step(-1); $('nextE').onclick=()=>step(1);
+  $('fab').onclick=()=>{ endEdit(); document.querySelector('nav button[data-p="p-add"]').click(); window.scrollTo(0,0); $('pad').classList.add('on'); };
+  const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+  const theme=()=>{const v=$('theme').value; document.documentElement.classList.toggle('dark',v==='dark'||(v==='auto'&&!!mq&&mq.matches));};
+  $('theme').value=store('theme')||'auto'; $('theme').onchange=()=>{store('theme',$('theme').value);theme();}; if(mq&&mq.addEventListener) mq.addEventListener('change',theme); theme();
+  let z=parseFloat(store('zoom'))||1; const zoom=d=>{z=Math.min(1.4,Math.max(.8,Math.round((z+d)*10)/10)); document.body.style.zoom=z; store('zoom',z);};
+  zoom(0); $('fMinus').onclick=()=>zoom(-.1); $('fPlus').onclick=()=>zoom(.1);
+  $('qOp').innerHTML=`<option value="">${T('الكل')}</option>`+[...new Set(ROWS.map(r=>r.op))].sort().map(o=>`<option>${h(o)}</option>`).join('');
+  ['qText','qSrc','qOp'].forEach(i=>$(i).oninput=renderFind);
+  $('recBtn').onclick=async()=>{const a=Math.abs(calc($('fAmt').value)); if(!a){$('saveNote').textContent=T('اكتب المبلغ');return;}
+    const L=(await getMeta('rec'))||[], d=$('fDay').value;
+    L.push({id:Date.now(),src,op:$('fOp').value,prec:$('fPrec').value,kind,amt:a,obs:$('fObs').value,dom:+d.slice(8),last:d.slice(0,7)});
+    await setMeta('rec',L); $('saveNote').textContent=T('أضيفت إلى المتكررة، احفظها أيضًا إن لم تكن مسجّلة'); renderRec();};
+  renderRec();
+}
+function renderFind(){
+  const q=$('qText').value.trim().toLowerCase(), sr=$('qSrc').value, op=$('qOp').value;
+  const R=ROWS.filter(r=>(!sr||r.src===sr)&&(!op||r.op===op)&&(!q||String(r.obs||'').toLowerCase().includes(q))).sort(cmp).reverse();
+  $('qOut').innerHTML=line('عدد العمليات',R.length)+line('مجموع المصروف',R.reduce((a,r)=>a+(r.out||0),0))+line('مجموع الدخل',R.reduce((a,r)=>a+(r.inc||0),0))+
+    R.slice(0,200).map(r=>`<div class="item" onclick="startEdit(${r.id})"><div>${h(r.op)} · ${h(r.prec)}<small>${r.day} · ${h(r.src)} · ${h(r.obs)}</small></div><div class="num">${fmt(r.inc||r.out)}</div></div>`).join('');
+}
+let dueNow=null;
+async function renderRec(){
+  const L=(await getMeta('rec'))||[], today=new Date().toLocaleDateString('en-CA');
+  const due=L.filter(x=>x.last<today.slice(0,7)&&+today.slice(8)>=Math.min(x.dom,28));
+  $('due').innerHTML=due.map(x=>`<div class="card">${T('مستحقة')}: ${h(x.op)} · ${h(x.prec)} · ${fmt(x.amt)}<button class="btn" data-due="${x.id}">${T('مراجعة وتأكيد')}</button></div>`).join('');
+  $('due').querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{const x=L.find(y=>y.id==b.dataset.due); endEdit(); dueNow=x.id; $('fDay').value=today;
+    document.querySelector(`#fSrc [data-v="${x.src}"]`).click(); $('fOp').value=x.op; fillPrec(); $('fPrec').value=x.prec; document.querySelector(`#fKind [data-v="${x.kind}"]`).click(); $('fAmt').value=x.amt; $('fObs').value=x.obs;});
+  $('recList').innerHTML=L.map(x=>`<div class="row"><span>${h(x.op)} · ${h(x.prec)} · ${fmt(x.amt)}</span><button class="small" data-del="${x.id}">✕</button></div>`).join('');
+  $('recList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ if(!confirm(T('حذف العملية المتكررة؟'))) return; await setMeta('rec',L.filter(y=>y.id!=b.dataset.del)); renderRec(); });
+}
+async function doneDue(){ if(!dueNow) return; const L=(await getMeta('rec'))||[]; const x=L.find(y=>y.id===dueNow); if(x) x.last=$('fDay').value.slice(0,7); dueNow=null; await setMeta('rec',L); renderRec(); }
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.classList||!e.target.classList.contains('drag')) return;
+  const tr=e.target.closest('tr'), sr=tr.dataset.src;
+  const move=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY), o=el&&el.closest('tr[data-id]'); if(o&&o!==tr&&o.dataset.src===sr) o.parentNode.insertBefore(tr, ev.clientY>o.getBoundingClientRect().top+o.offsetHeight/2?o.nextSibling:o);};
+  const up=async()=>{document.removeEventListener('pointermove',move); document.removeEventListener('pointerup',up);
+    const rows=[...tr.parentNode.querySelectorAll(`tr[data-src="${sr}"]`)].map(t=>ROWS.find(r=>r.id==t.dataset.id));
+    const keys=rows.map(r=>r.seq??r.id).sort((a,b)=>a-b);
+    for(let i=0;i<rows.length;i++){ rows[i].seq=keys[i]; await putRow(rows[i]); }
+    await reload(); autoBackup(); renderSummary();};
+  document.addEventListener('pointermove',move); document.addEventListener('pointerup',up);
+});
+
 (async()=>{
   $('fDay').value = new Date().toISOString().slice(0,10);
-  db = await openDB(); await reload();
+  db = await openDB(); await reload(); await normalize();
   const autoKind=()=>{ kind=$('fOp').value==='Salary'?'in':'out'; $('fKind').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===kind)); };
   $('fOp').addEventListener('change',autoKind); $('fSrc').addEventListener('click',autoKind);
   $('fAmt').addEventListener('keydown',e=>{ if(['e','E','+','-'].includes(e.key)) e.preventDefault(); });
-  fillOps(); autoKind(); translate(); renderAll(); autoBackup();
+  fillOps(); autoKind(); initExtras(); translate(); renderAll(); autoBackup();
   $('langBtn').textContent = LANG==='en'?'العربية':'English';
   $('langBtn').onclick = ()=>setLang(LANG==='en'?'ar':'en');
   if(!LANG){
