@@ -1,8 +1,7 @@
 markdown
 # Project Overview
 - **Goal:** Build a responsive, clean web application.
-- **Tech Stack:** HTML5, CSS3, Vanilla JavaScript (or PHP/React).
-
+- **Tech Stack:** HTML5, CSS3, JavaScript.
 # Coding Rules
 - Write clean, semantic HTML and keep CSS modular.
 - Ensure all layouts are mobile-friendly and responsive.
