@@ -22,7 +22,7 @@ jobs:
       - name: Create Capacitor project
         run: |
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/app@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/app@7 @capacitor/share@7
           npx cap init MyExpenses com.masrofati.app --web-dir=www
           npx cap add android
           npx cap sync android
@@ -50,7 +50,8 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/app-masrofati.apk
       - uses: actions/upload-artifact@v4
         with:
           name: masrofati-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-masrofati.apk
