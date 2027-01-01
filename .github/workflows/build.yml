@@ -18,7 +18,7 @@ jobs:
       - name: Prepare web files
         run: |
           mkdir -p www
-          cp index.html www/index.html
+          cp index.html style.css app.js splash.jpg www/
       - name: Create Capacitor project
         run: |
           npm init -y
