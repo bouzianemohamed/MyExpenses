@@ -1927,3 +1927,6 @@ async function initDetailsEditor() {
     document.body.appendChild(d);
   }
 })();
+
+// open each tab at the top
+document.querySelectorAll('nav button[data-p]').forEach(b => b.addEventListener('click', () => window.scrollTo(0, 0)));
