@@ -4,40 +4,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#0f766e">
-<title>My Expenses</title>
+<title>مصروفي</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="splash" style="position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#668aa3"><img alt="" style="width:100%;max-width:520px;-webkit-mask-image:radial-gradient(closest-side,#000 80%,transparent);mask-image:radial-gradient(closest-side,#000 80%,transparent)" src="splash.jpg"></div>
-<header id="ttl">مصروفاتي</header>
+<div id="splash" aria-hidden="true"><img alt="" src="splash.png"></div>
+<header id="ttl">مصروفي</header>
 
 <div id="p-add" class="page on">
  <div id="remind"></div>
  <div id="due"></div>
  <div class="card">
-  <div class="arrows"><button id="prevE">&lt;</button><button id="nextE">&gt;</button></div>
-  <label>التاريخ</label><input type="date" id="fDay">
+  <div class="arrows">
+   <button type="button" id="prevE" aria-label="العملية السابقة">&#9664;&#xFE0E;</button>
+   <button type="button" id="nextE" aria-label="العملية التالية">&#9654;&#xFE0E;</button>
+  </div>
+  <label for="fDay">التاريخ</label>
+  <div class="date-row">
+   <input type="date" id="fDay">
+   <button type="button" class="pill" id="dayToday">اليوم</button>
+   <button type="button" class="pill" id="dayYest">أمس</button>
+  </div>
   <label>المصدر</label>
-  <div class="seg" id="fSrc"><button data-v="COUNT" class="on">الحساب (COUNT)</button><button data-v="BANK">البنك (BANK)</button></div>
-  <label>العملية</label><select id="fOp"></select>
-  <label>التفصيل</label><select id="fPrec"></select>
+  <div class="seg" id="fSrc">
+   <button type="button" data-v="COUNT" class="on">الحساب (COUNT)</button>
+   <button type="button" data-v="BANK">البنك (BANK)</button>
+  </div>
+  <label for="fOp">العملية</label><select id="fOp"></select>
+  <label for="fPrec">التفصيل</label><select id="fPrec"></select>
   <div id="selfHint" class="hint" style="display:none"></div>
   <label>النوع</label>
-  <div class="seg" id="fKind"><button data-v="out" class="on">مصروف</button><button data-v="in">دخل</button></div>
-  <label>المبلغ (دج)</label><input type="text" id="fAmt" placeholder="0" readonly inputmode="none" style="direction:ltr">
+  <div class="seg" id="fKind">
+   <button type="button" data-v="out" class="on">مصروف</button>
+   <button type="button" data-v="in">دخل</button>
+  </div>
+  <label for="fAmt">المبلغ (دج)</label>
+  <input type="text" id="fAmt" placeholder="0" readonly inputmode="none" style="direction:ltr">
+  <div id="amtPreview" class="amt-preview" style="display:none"></div>
   <div class="pad" id="pad"></div>
-  <label>ملاحظة (اختياري)</label><input type="text" id="fObs" list="notes">
-  <div id="fromBox" style="display:none"><label>المال من / إلى</label><select id="fFrom"><option value="box">الحصالة (نقدًا)</option><option value="bank">حساب البنك</option></select></div>
-  <div id="kmBox" style="display:none"><label>عداد الكيلومتر</label><input id="fKm" type="number" inputmode="numeric"><div class="note" id="kmNote"></div></div>
-  <div id="chqBox" style="display:none"><label>رقم الشيك</label><input id="fChq" inputmode="numeric"><label>رسوم السحب (اختياري)</label><input id="fFee" type="number" inputmode="decimal"><label><input type="checkbox" id="fBarre" style="width:auto"> شيك ملغى (Barré)</label></div>
+  <label for="fObs">ملاحظة (اختياري)</label><input type="text" id="fObs" list="notes">
+  <div id="fromBox" style="display:none"><label for="fFrom">المال من / إلى</label><select id="fFrom"><option value="box">الحصالة (نقدًا)</option><option value="bank">حساب البنك</option></select></div>
+  <div id="kmBox" style="display:none"><label for="fKm">عداد الكيلومتر</label><input id="fKm" type="number" inputmode="numeric"><div class="note" id="kmNote"></div></div>
+  <div id="chqBox" style="display:none">
+   <label for="fChq">رقم الشيك</label><input id="fChq" inputmode="numeric">
+   <label for="fFee">رسوم السحب (اختياري)</label><input id="fFee" type="number" inputmode="decimal">
+   <label class="check-row"><input type="checkbox" id="fBarre"> <span>شيك ملغى (Barré)</span></label>
+  </div>
   <div id="editBar" class="editbar" style="display:none">أنت تعدّل عملية مسجّلة</div>
-  <button class="btn" id="saveBtn">حفظ</button>
-  <button class="btn del" id="delBtn" style="display:none">حذف هذه العملية</button>
-  <button class="btn alt" id="cancelEditBtn" style="display:none">إلغاء التعديل</button>
-  <button class="btn alt" id="recBtn">حفظ كعملية متكررة شهريًا</button>
+  <button type="button" class="btn" id="saveBtn">حفظ</button>
+  <button type="button" class="btn alt" id="noSpendBtn">بدون صرف</button>
+  <button type="button" class="btn del" id="delBtn" style="display:none">حذف هذه العملية</button>
+  <button type="button" class="btn alt" id="cancelEditBtn" style="display:none">إلغاء التعديل</button>
+  <button type="button" class="btn alt" id="recBtn">حفظ كعملية متكررة شهريًا</button>
   <div class="note" id="saveNote"></div>
  </div>
- <div class="card"><b>آخر ما سجّلته</b> <span class="note">(اضغط على عملية لتعديلها أو حذفها)</span><div id="recent"></div><button class="btn alt" id="allBtn">عرض كل العمليات</button></div>
+ <div class="card">
+  <b>آخر ما سجّلته</b> <span class="note">(اضغط على عملية لتعديلها أو حذفها)</span>
+  <div id="recent"></div>
+  <button type="button" class="btn alt" id="allBtn">عرض كل العمليات</button>
+ </div>
 </div>
 
 <div id="p-sum" class="page">
@@ -49,66 +74,143 @@
  <div id="drill"></div>
 </div>
 
-<div id="p-find" class="page"><div class="card">
-  <input id="qText" placeholder="ابحث في الملاحظات"><label>المصدر</label><label>المصدر</label><select id="qSrc"><option value="">الكل</option><option>COUNT</option><option>BANK</option></select><label>العملية</label><select id="qOp"></select><label>التفصيل</label><select id="qPrec"></select></div><div class="card" id="qOut"></div></div>
+<div id="p-find" class="page">
+ <div class="card">
+  <input id="qText" placeholder="ابحث في الملاحظات">
+  <label for="qSrc">المصدر</label>
+  <select id="qSrc"><option value="">الكل</option><option>COUNT</option><option>BANK</option></select>
+  <label for="qOp">العملية</label><select id="qOp"></select>
+  <label for="qPrec">التفصيل</label><select id="qPrec"></select>
+ </div>
+ <div class="card" id="qOut"></div>
+</div>
 
-<div id="p-stat" class="page"><div class="card"><div class="arrows"><button id="stPrev">&lt;</button><button id="stMode">شهر / سنة / الكل</button><button id="stNext">&gt;</button></div></div><div id="stOut"></div></div>
+<div id="p-stat" class="page">
+ <div class="card">
+  <div class="arrows">
+   <button type="button" id="stPrev" aria-label="الفترة السابقة">&#9664;&#xFE0E;</button>
+   <button type="button" id="stMode">شهر | سنة | الكل</button>
+   <button type="button" id="stNext" aria-label="الفترة التالية">&#9654;&#xFE0E;</button>
+  </div>
+ </div>
+ <div id="stOut"></div>
+</div>
 
 <div id="p-set" class="page">
- <div class="card"><b>مجلد النسخ الاحتياطي</b><select id="bkDir"><option value="DOCUMENTS">Documents</option><option value="EXTERNAL_STORAGE">Download</option></select><input id="bkName"><button class="btn" id="bkSave">حفظ</button></div>
- <div class="card"><b>نسخة كاملة</b><button class="btn" id="fullBtn">حفظ نسخة كاملة</button><label>استرجاع من ملف</label><input type="file" id="fullFile" accept=".json"></div>
- <div class="card"><b>عدّ النقود</b><div id="cash"></div><div class="row"><span>المجموع</span><span class="num" id="cashSum">0</span></div><div class="row"><span>الفرق عن الحصالة</span><span class="num" id="cashDiff">—</span></div></div>
- <div class="card"><b>تفاصيل العمليات</b><select id="dOp"></select><select id="dPrec"></select><button class="btn alt" id="dDel">حذف التفصيل</button><input id="dNew" placeholder="تفصيل جديد"><button class="btn alt" id="dAdd">إضافة</button></div>
- <div class="card"><b>قفل التطبيق</b><button class="btn alt" id="pinBtn">تعيين أو إزالة الرمز (6 أرقام)</button></div>
- <div class="card"><b>الميزانية الشهرية</b><select id="bCat"></select><input id="bAmt" type="number" inputmode="decimal" placeholder="الحد (0 للإزالة)"><button class="btn alt" id="bSave">حفظ الحد</button><div id="bList"></div></div>
- <div class="card"><b>المظهر</b><select id="skin"><option value="">Teal</option><option value="ocean">Ocean</option><option value="sand">Sand</option><option value="contrast">High contrast</option></select>
-  <select id="theme"><option value="auto">حسب الهاتف</option><option value="light">نهاري</option><option value="dark">ليلي</option></select>
-  <label>حجم الخط</label><div class="arrows"><button id="fMinus">A−</button><button id="fPlus">A+</button></div></div>
+ <div class="card"><b>مجلد النسخة الاحتياطية</b>
+  <select id="bkDir"><option value="DOCUMENTS">Documents</option><option value="EXTERNAL_STORAGE">Download</option></select>
+  <input id="bkName" aria-label="مجلد النسخة الاحتياطية">
+  <button type="button" class="btn" id="bkSave">حفظ</button>
+ </div>
+ <div class="card"><b>نسخة كاملة</b>
+  <button type="button" class="btn" id="fullBtn">حفظ نسخة كاملة</button>
+  <label for="fullFile">استرجاع من ملف</label><input type="file" id="fullFile" accept=".json">
+  <button type="button" class="btn alt" id="restorePreBtn" style="display:none">استرجاع نسخة ما قبل الاستيراد</button>
+ </div>
+ <div class="card"><b>عدّ النقود</b><div id="cash"></div>
+  <div class="row"><span>المجموع</span><span class="num" id="cashSum">0</span></div>
+  <div class="row"><span>الفرق عن الحصالة</span><span class="num" id="cashDiff">—</span></div>
+ </div>
+ <div class="card"><b>تفاصيل العمليات</b>
+  <select id="dOp"></select><select id="dPrec"></select>
+  <button type="button" class="btn alt" id="dDel">حذف التفصيل</button>
+  <input id="dNew" placeholder="تفصيل جديد">
+  <button type="button" class="btn alt" id="dAdd">إضافة</button>
+ </div>
+ <div class="card"><b>تأمين الدخول إلى التطبيق</b>
+  <button type="button" class="btn alt" id="pinBtn">تعيين أو إزالة الرمز (6 أرقام)</button>
+ </div>
+ <div class="card"><b>الميزانية الشهرية</b>
+  <select id="bCat"></select>
+  <input id="bAmt" type="number" inputmode="decimal" placeholder="الحد (0 للإزالة)">
+  <button type="button" class="btn alt" id="bSave">حفظ الحد</button>
+  <div id="bList"></div>
+ </div>
+ <div class="card"><b>المظهر</b>
+  <select id="skin">
+   <option value="">Teal</option>
+   <option value="ocean">Ocean</option>
+   <option value="sand">Sand</option>
+   <option value="contrast">High contrast</option>
+  </select>
+  <select id="theme">
+   <option value="auto">حسب الهاتف</option>
+   <option value="light">نهاري</option>
+   <option value="dark">ليلي</option>
+  </select>
+  <label>حجم الخط</label>
+  <div class="arrows">
+   <button type="button" id="fMinus" aria-label="تصغير الخط">A−</button>
+   <button type="button" id="fPlus" aria-label="تكبير الخط">A+</button>
+  </div>
+ </div>
  <div class="card"><b>العمليات المتكررة</b><div id="recList"></div></div>
  <div class="card">
   <b>الباقي في الجيب (Remain)</b>
   <div class="big" id="remainBal">0</div>
   <div class="note" id="remainNote"></div>
-  <label>المبلغ الموجود فعلاً في الجيب</label><input type="number" inputmode="decimal" id="realPocket">
-  <button class="btn alt" id="lostBtn">معادلة الرصيد (LOST)</button>
+  <label for="realPocket">المبلغ الموجود فعلاً في الجيب</label>
+  <input type="number" inputmode="decimal" id="realPocket">
+  <button type="button" class="btn alt" id="lostBtn">معادلة الرصيد (LOST)</button>
  </div>
  <div class="card">
   <b>مدخرات الحصالة</b>
   <div class="big" id="selfBal">0</div>
-  <label>تعديل يدوي للرصيد</label><input type="number" inputmode="decimal" id="selfAdj" placeholder="الرصيد الحقيقي في الحصالة">
-  <button class="btn alt" id="selfAdjBtn">حفظ التعديل</button>
+  <label for="selfAdj">تعديل يدوي للرصيد</label>
+  <input type="number" inputmode="decimal" id="selfAdj" placeholder="الرصيد الحقيقي في الحصالة">
+  <button type="button" class="btn alt" id="selfAdjBtn">حفظ التعديل</button>
  </div>
  <div class="card">
   <b>رصيد البنك</b>
   <div class="big" id="bankBal">0</div>
-  <label>مطابقة: يُسجَّل الفرق كرسوم</label><input type="number" inputmode="decimal" id="bankAdj" placeholder="الرصيد الحقيقي في البنك">
-  <button class="btn alt" id="bankAdjBtn">حفظ التعديل</button>
+  <label for="bankAdj">مطابقة: يُسجَّل الفرق كرسوم</label>
+  <input type="number" inputmode="decimal" id="bankAdj" placeholder="الرصيد الحقيقي في البنك">
+  <button type="button" class="btn alt" id="bankAdjBtn">حفظ التعديل</button>
  </div>
  <div class="card">
   <b>اللغة</b>
-  <button class="btn alt" id="langBtn">English</button>
+  <button type="button" class="btn alt" id="langBtn">English</button>
  </div>
  <div class="card">
-  <b>نقل البيانات</b>
-  <button class="btn" id="shareBtn">حفظ نسخة إلى…</button>
-  <button class="btn" id="expBtn">تصدير CSV</button>
-  <button class="btn alt" id="impBtn">استيراد CSV</button>
+  <b>حفظ البيانات</b>
+  <button type="button" class="btn" id="shareBtn">حفظ نسخة إلى…</button>
+  <button type="button" class="btn" id="expBtn">حفظ CSV</button>
+  <button type="button" class="btn alt" id="impBtn">استيراد CSV</button>
   <input type="file" id="impFile" accept=".csv,text/csv" style="display:none">
   <div class="note">نسخة تلقائية في Documents/masrofati</div>
   <div class="note" id="dbNote"></div>
  </div>
 </div>
 
-<nav>
- <button data-p="p-add" class="on">إدخال</button>
- <button data-p="p-sum">الملخص</button>
- <button data-p="p-stat">إحصاء</button>
- <button data-p="p-find">بحث</button>
- <button data-p="p-set">الإعدادات</button>
+<nav aria-label="التنقل الرئيسي">
+ <button type="button" data-p="p-add" class="on">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  <span>إدخال</span>
+ </button>
+ <button type="button" data-p="p-sum">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/></svg>
+  <span>الملخص</span>
+ </button>
+ <button type="button" data-p="p-stat">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-8"/></svg>
+  <span>إحصاء</span>
+ </button>
+ <button type="button" data-p="p-find">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/></svg>
+  <span>بحث</span>
+ </button>
+ <button type="button" data-p="p-set">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1-1.9 1.9-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.1h-2.6v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1-1.9-1.9.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H4.5v-2.6h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1 1.9-1.9.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 .9-1.5v-.1h2.6v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1 1.9 1.9-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5.9h.1v2.6h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+  <span>الإعدادات</span>
+ </button>
 </nav>
-<datalist id="notes"></datalist><div id="undo"></div>
-<button class="fab" id="fab">+</button>
 
-<!-- PART2_SCRIPT_GOES_HERE -->
+<datalist id="notes"></datalist>
+<div id="undo"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modalRoot" class="modal" style="display:none" role="dialog" aria-modal="true"></div>
+<button type="button" class="fab" id="fab" aria-label="إضافة عملية">+</button>
+
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>
