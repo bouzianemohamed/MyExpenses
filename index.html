@@ -107,10 +107,6 @@
   <label for="fullFile">استرجاع من ملف</label><input type="file" id="fullFile" accept=".json">
   <button type="button" class="btn alt" id="restorePreBtn" style="display:none">استرجاع نسخة ما قبل الاستيراد</button>
  </div>
- <div class="card"><b>عدّ النقود</b><div id="cash"></div>
-  <div class="row"><span>المجموع</span><span class="num" id="cashSum">0</span></div>
-  <div class="row"><span>الفرق عن الحصالة</span><span class="num" id="cashDiff">—</span></div>
- </div>
  <div class="card"><b>تفاصيل العمليات</b>
   <select id="dOp"></select><select id="dPrec"></select>
   <button type="button" class="btn alt" id="dDel">حذف التفصيل</button>
@@ -149,6 +145,8 @@
   <b>الباقي في الجيب (Remain)</b>
   <div class="big" id="remainBal">0</div>
   <div class="note" id="remainNote"></div>
+  <button type="button" class="btn alt collapse-btn" id="pocketCountBtn" aria-expanded="false" aria-controls="pocketCountBox">عدّ النقود ▾</button>
+  <div id="pocketCountBox" class="collapse-body" style="display:none"></div>
   <label for="realPocket">المبلغ الموجود فعلاً في الجيب</label>
   <input type="number" inputmode="decimal" id="realPocket">
   <button type="button" class="btn alt" id="lostBtn">معادلة الرصيد (LOST)</button>
@@ -156,6 +154,8 @@
  <div class="card">
   <b>مدخرات الحصالة</b>
   <div class="big" id="selfBal">0</div>
+  <button type="button" class="btn alt collapse-btn" id="boxCountBtn" aria-expanded="false" aria-controls="boxCountBox">عدّ النقود ▾</button>
+  <div id="boxCountBox" class="collapse-body" style="display:none"></div>
   <label for="selfAdj">تعديل يدوي للرصيد</label>
   <input type="number" inputmode="decimal" id="selfAdj" placeholder="الرصيد الحقيقي في الحصالة">
   <button type="button" class="btn alt" id="selfAdjBtn">حفظ التعديل</button>

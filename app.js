@@ -33,6 +33,7 @@ const NONEXP = ['POCKET','Lent','Withdraw','Salary','Saving','Investment'];
 const PIN_GRACE_MS = 45000;
 const PIN_MAX_FAILS = 5;
 const PIN_COOLDOWN_MS = 30000;
+const DENOMS = [2000, 1000, 500, 200, 100, 50, 20, 10, 5];
 const MAX_DAILY_SNAPS = 7;
 
 /* ===== Localization ===== */
@@ -44,7 +45,12 @@ const EN = {
   'استرجاع من ملف':'Restore from file',
   'استرجاع نسخة ما قبل الاستيراد':'Restore pre-import backup',
   'عدّ النقود':'Cash counter',
+  'إخفاء عدّ النقود':'Hide cash counter',
+  'استخدام المجموع':'Use total',
+  'تم استخدام المجموع':'Total applied',
+  'تصفير':'Clear',
   'المجموع':'Total',
+  'الفرق عن الجيب':'Difference from pocket',
   'الفرق عن الحصالة':'Difference from money box',
   'تفاصيل العمليات':'Operation details',
   'حذف التفصيل':'Remove detail',
@@ -1033,6 +1039,71 @@ function renderBudgetList() {
     };
   });
 }
+/* ===== Shared collapsible cash / pocket counter ===== */
+const activeCounters = [];
+function calcDenoms(container) {
+  let total = 0;
+  container.querySelectorAll('input[data-n]').forEach(inp => {
+    const qty = Math.max(0, parseInt(inp.value, 10) || 0);
+    const sub = (+inp.dataset.n) * qty;
+    total += sub;
+    const subEl = inp.parentElement.querySelector('.denom-sub');
+    if (subEl) subEl.textContent = sub ? fmt(sub) : '0';
+  });
+  return total;
+}
+function mountCounter(btnId, boxId, { getTarget, applyInputId, diffLabel }) {
+  const btn = $(btnId), box = $(boxId);
+  if (!btn || !box) return;
+
+  box.innerHTML = DENOMS.map(n =>
+    `<div class="denom-row"><span class="num">${n}</span><input type="number" min="0" inputmode="numeric" data-n="${n}" placeholder="0" aria-label="${n}"><span class="denom-sub">0</span></div>`
+  ).join('') +
+    `<div class="row"><span>${h(T('المجموع'))}</span><span class="num" data-sum>0</span></div>` +
+    `<div class="row"><span>${h(T(diffLabel))}</span><span class="num" data-diff>—</span></div>` +
+    `<div class="counter-actions"><button type="button" class="btn alt" data-clear>${h(T('تصفير'))}</button><button type="button" class="btn" data-use>${h(T('استخدام المجموع'))}</button></div>`;
+
+  const sumEl = box.querySelector('[data-sum]');
+  const diffEl = box.querySelector('[data-diff]');
+  const updateLabel = open => {
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = (open ? T('إخفاء عدّ النقود') + ' ▴' : T('عدّ النقود') + ' ▾');
+  };
+  const refresh = async () => {
+    const total = calcDenoms(box);
+    sumEl.textContent = fmt(total);
+    const target = await getTarget();
+    const diff = Math.round((total - target) * 100) / 100;
+    diffEl.textContent = (diff > 0 ? '+' : '') + fmt(diff);
+    diffEl.className = 'num ' + (diff === 0 ? 'pos' : 'neg');
+    return total;
+  };
+  const setOpen = open => {
+    box.style.display = open ? 'block' : 'none';
+    updateLabel(open);
+    if (open) refresh();
+  };
+
+  box.oninput = refresh;
+  box.querySelector('[data-clear]').onclick = () => {
+    box.querySelectorAll('input[data-n]').forEach(i => { i.value = ''; });
+    refresh();
+  };
+  box.querySelector('[data-use]').onclick = async () => {
+    const total = await refresh();
+    $(applyInputId).value = total;
+    setOpen(false);
+    uiToast(T('تم استخدام المجموع') + ': ' + fmt(total) + cur(), 1800);
+  };
+  btn.onclick = () => setOpen(box.style.display === 'none');
+
+  updateLabel(false);
+  activeCounters.push({ refresh, setOpen });
+}
+function refreshCounters() {
+  activeCounters.forEach(c => c.refresh());
+}
+
 async function renderSet() {
   await renderBalances();
   $('selfBal').textContent = fmt(selfBalance(await getMeta('selfAdj'))) + cur();
@@ -1042,6 +1113,7 @@ async function renderSet() {
   $('remainNote').textContent = T('أول الشهر') + ' ' + fmt(ri.open) + ' + ' + fmt(ri.added) + ' − ' + fmt(ri.spent);
   $('restorePreBtn').style.display = (await getMeta('preImportBackup')) ? 'block' : 'none';
   renderBudgetList();
+  refreshCounters();
 }
 
 /* ===== Search ===== */
@@ -1636,14 +1708,17 @@ function bindEvents() {
     uiToast(T('تم تعيين الرمز'));
   };
 
-  // Cash counter
-  const notesT = [2000, 1000, 500, 200, 100, 50, 20, 10, 5];
-  $('cash').innerHTML = notesT.map(n => `<div class="row"><span>${n}</span><input type="number" min="0" inputmode="numeric" data-n="${n}" style="width:90px"></div>`).join('');
-  $('cash').oninput = async () => {
-    const t = [...$('cash').querySelectorAll('input')].reduce((a, i) => a + i.dataset.n * (+i.value || 0), 0);
-    $('cashSum').textContent = fmt(t);
-    $('cashDiff').textContent = fmt(t - selfBalance(await getMeta('selfAdj')));
-  };
+  // Shared collapsible cash & pocket counters (same calculation method)
+  mountCounter('pocketCountBtn', 'pocketCountBox', {
+    getTarget: () => pocketMonth().left,
+    applyInputId: 'realPocket',
+    diffLabel: 'الفرق عن الجيب'
+  });
+  mountCounter('boxCountBtn', 'boxCountBox', {
+    getTarget: async () => selfBalance(await getMeta('selfAdj')),
+    applyInputId: 'selfAdj',
+    diffLabel: 'الفرق عن الحصالة'
+  });
 
   // Backup folder & exports/imports
   $('bkDir').value = bkDir();
